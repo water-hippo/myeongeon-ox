@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#14213D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>오늘의 명언 뽑기 &amp; 한글 맞춤법 O/X</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;700&display=swap');
+
+    html, body {
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(251, 191, 36, 0.14), transparent 38%),
+        radial-gradient(circle at 88% 82%, rgba(224, 90, 71, 0.14), transparent 40%),
+        #FFFDF8;
+      color: #14213D;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    button {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .modal-scroll {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+
+    .toast-safe {
+      bottom: max(1.25rem, calc(env(safe-area-inset-bottom) + 0.75rem));
+    }
+
+    .serif-kr {
+      font-family: 'Noto Serif KR', Georgia, serif;
+    }
+
+    .meme-font {
+      font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    .scene {
+      perspective: 1200px;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      display: grid;
+      min-height: 290px;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      grid-area: 1 / 1;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      width: 100%;
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-front {
+      z-index: 2;
+      pointer-events: auto;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .card-inner.is-flipped .card-front {
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .card-inner.is-flipped .card-back {
+      z-index: 2;
+      pointer-events: auto;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      20% { transform: translateY(-4px) rotate(-1.5deg); }
+      40% { transform: translateY(2px) rotate(1.5deg); }
+      60% { transform: translateY(-3px) rotate(-1deg); }
+      80% { transform: translateY(1px) rotate(1deg); }
+    }
+
+    .is-rolling {
+      animation: shake 0.45s ease-in-out infinite;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .float-slow {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+
+    @keyframes popBounce {
+      0% { transform: scale(0.45) rotate(-4deg); opacity: 0; }
+      60% { transform: scale(1.06) rotate(1.5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .pop-bounce {
+      animation: popBounce 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes wrongWobble {
+      0% { transform: scale(0.55); opacity: 0; }
+      35% { transform: scale(1.04) translateX(-8px); opacity: 1; }
+      55% { transform: scale(1.02) translateX(8px); }
+      75% { transform: scale(1) translateX(-4px); }
+      100% { transform: scale(1) translateX(0); opacity: 1; }
+    }
+
+    .wrong-wobble {
+      animation: wrongWobble 0.48s ease-out forwards;
+    }
+
+    .btn-press {
+      box-shadow: 0 6px 0 #9E3326, 0 12px 24px rgba(224, 90, 71, 0.28);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-press:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #9E3326, 0 4px 10px rgba(224, 90, 71, 0.24);
+    }
+
+    .btn-press:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .ox-btn-o {
+      box-shadow: 0 5px 0 #047857;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .ox-btn-o:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #047857;
+    }
+
+    .ox-btn-x {
+      box-shadow: 0 5px 0 #B91C1C;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .ox-btn-x:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #B91C1C;
+    }
+
+    @keyframes wrongFlash {
+      0% { background-color: rgba(220, 38, 38, 0.58); }
+      45% { background-color: rgba(220, 38, 38, 0.28); }
+      100% { background-color: rgba(0, 0, 0, 0.65); }
+    }
+
+    .wrong-flash {
+      animation: wrongFlash 0.65s ease-out forwards;
+    }
+
+    @keyframes burstParticle {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.5) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25) rotate(var(--rot));
+      }
+    }
+
+    .burst-particle {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      z-index: 60;
+      pointer-events: none;
+      font-size: 2rem;
+      line-height: 1;
+      user-select: none;
+      animation: burstParticle 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .toast {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="max-w-3xl mx-auto px-4 py-6 sm:py-8">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5 sm:mb-6">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#14213D] text-amber-300 flex items-center justify-center text-lg sm:text-xl shadow-md shrink-0" aria-hidden="true">
+          ✨
+        </div>
+        <div class="min-w-0">
+          <p class="text-[10px] sm:text-[11px] font-bold tracking-widest uppercase text-[#E05A47]">CLASSROOM MINI-GAME</p>
+          <h1 class="text-lg sm:text-2xl font-black tracking-tight text-[#14213D] leading-tight">명언 뽑기 &amp; 한글 맞춤법 O/X</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+        <button id="openCatalogBtn" type="button" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#14213D] hover:bg-[#14213D] hover:text-white transition shadow-sm whitespace-nowrap" aria-label="명언 및 퀴즈 전체 목록 보기">
+          📚 명언 | 퀴즈
+        </button>
+        <button id="soundToggle" type="button" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shadow-sm whitespace-nowrap" aria-label="효과음 켜기/끄기">
+          🔊 효과음 ON
+        </button>
+      </div>
+    </header>
+
+    <!-- View Tabs -->
+    <nav class="flex items-center gap-2 mb-5 bg-slate-100/90 p-1.5 rounded-2xl" role="tablist" aria-label="화면 전환">
+      <button type="button" data-tab="gacha" class="tab-btn flex-1 py-2.5 px-3 rounded-xl text-sm font-bold transition bg-[#14213D] text-white shadow-sm" role="tab" aria-selected="true">
+        🎰 명언 뽑기
+      </button>
+      <button type="button" data-tab="quiz" class="tab-btn flex-1 py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-[#14213D] flex items-center justify-center gap-1 whitespace-nowrap" role="tab" aria-selected="false">
+        <span>✏️ 맞춤법 O/X</span> <span id="quizBadge" class="inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] bg-white/90 text-[#14213D]">0/100</span>
+      </button>
+    </nav>
+
+    <!-- Main Gacha View -->
+    <main id="viewGacha">
+      <!-- Category Filters -->
+      <div class="flex flex-wrap gap-2 mb-5" role="group" aria-label="뽑기 종류 선택">
+        <button type="button" data-cat="all" class="cat-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition bg-[#14213D] text-white shadow-sm">
+          🎲 전체 랜덤
+        </button>
+        <button type="button" data-cat="idiom" class="cat-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition bg-white text-slate-700 border border-slate-200 hover:border-[#14213D]">
+          📜 사자성어·고사성어
+        </button>
+        <button type="button" data-cat="english" class="cat-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition bg-white text-slate-700 border border-slate-200 hover:border-[#14213D]">
+          🔤 영문 명언
+        </button>
+        <button type="button" data-cat="quote" class="cat-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition bg-white text-slate-700 border border-slate-200 hover:border-[#14213D]">
+          💡 인생 명언
+        </button>
+      </div>
+
+      <!-- 3D Card Stage -->
+      <div class="scene mb-6">
+        <div id="cardInner" class="card-inner">
+          <!-- Front (Waiting State) -->
+          <div class="card-face card-front relative rounded-3xl text-white p-7 sm:p-9 shadow-xl overflow-hidden border border-white/10" style="background: linear-gradient(135deg, #6B1325 0%, #8E1B32 55%, #4A0D1A 100%);">
+
+            <div class="flex items-center justify-between relative z-10">
+              <span class="px-3 py-1 rounded-full bg-white/10 text-amber-300 text-xs font-bold tracking-wider">READY TO DRAW</span>
+              <span id="frontModeLabel" class="text-xs font-medium text-rose-100/80">전체 랜덤 모드</span>
+            </div>
+
+            <div class="text-center my-auto relative z-10 py-6">
+              <div id="capsuleIcon" class="text-6xl sm:text-7xl mb-4 float-slow select-none">🎁</div>
+              <h2 class="serif-kr text-2xl sm:text-3xl font-bold mb-2">오늘 나에게 온 한 마디는?</h2>
+              <p class="text-xs sm:text-sm text-rose-100/80"><span class="sm:hidden">아래 뽑기 버튼을 눌러 오늘의 한 마디를 확인해보세요.</span><span class="hidden sm:inline">아래 버튼을 누르거나 <kbd class="px-1.5 py-0.5 rounded bg-white/15 text-amber-200 font-mono text-xs">Space</kbd> 키를 눌러 뽑아보세요.</span></p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-rose-200/75 relative z-10">
+              <span>사자성어·고사성어 34</span>
+              <span>·</span>
+              <span>영문 명언 33</span>
+              <span>·</span>
+              <span>인생 명언 33</span>
+            </div>
+          </div>
+
+          <!-- Back (Revealed Card) -->
+          <div id="cardBack" class="card-face card-back rounded-3xl bg-white p-5 sm:p-8 shadow-xl border-2 border-[#14213D]/10 overflow-hidden">
+            <div class="flex items-center justify-between gap-2">
+              <span id="resCategoryBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-[#14213D] text-white">사자성어</span>
+              <div class="flex items-center gap-2">
+                <span id="resDrawNum" class="text-xs font-bold text-slate-400">#1</span>
+                <button id="homeBtn" type="button" class="relative z-20 cursor-pointer w-9 h-9 rounded-xl bg-slate-100 hover:bg-[#14213D] text-[#14213D] hover:text-white transition flex items-center justify-center shadow-sm" title="메인 화면으로 돌아가기" aria-label="메인 화면으로 돌아가기">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4" aria-hidden="true">
+                    <path d="M11.47 3.841a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.061l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 1 0 1.061 1.06l8.69-8.689Z" />
+                    <path d="m12 5.432 8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="my-auto py-5 text-center">
+              <p id="resSubTop" class="text-xs sm:text-sm font-bold text-[#E05A47] tracking-wide mb-2"></p>
+              <h2 id="resMain" class="serif-kr text-2xl sm:text-4xl font-bold text-[#14213D] leading-snug break-keep mb-3"></h2>
+              <p id="resMeaning" class="text-sm sm:text-base font-medium text-slate-700 leading-relaxed max-w-xl mx-auto break-keep mb-2"></p>
+              <p id="resMeta" class="text-xs sm:text-sm text-slate-500 font-medium"></p>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+              <p id="resTip" class="text-xs sm:text-sm text-slate-600 font-medium truncate sm:whitespace-normal"></p>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="copyBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="문구 복사">
+                  📋 복사
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Draw Button -->
+      <div class="flex flex-col items-center gap-3 mb-7">
+        <button id="drawBtn" type="button" class="btn-press w-full sm:w-auto sm:min-w-[280px] px-8 py-4 rounded-2xl bg-[#E05A47] text-white text-lg font-black tracking-tight flex items-center justify-center gap-2 hover:bg-[#d14e3c]">
+          <span aria-hidden="true">🎲</span>
+          <span id="drawBtnText">뽑기 버튼 누르기!</span>
+        </button>
+        <p class="text-xs text-slate-500">아직 나오지 않은 카드를 우선 뽑아줍니다. 누적 뽑기 <span id="totalDrawsText" class="font-bold text-[#14213D]">0회</span></p>
+      </div>
+
+      <!-- Recent Draws (max 5 visible + top-right '전체 보기' button) -->
+      <section class="bg-white/90 border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3 gap-2">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-black text-[#14213D]">방금 나온 카드</h3>
+            <span class="text-[11px] font-medium text-slate-400">최대 5개 표시</span>
+          </div>
+          <button id="openHistoryBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-[#14213D] hover:text-white text-xs font-bold text-[#14213D] transition shrink-0">
+            전체 보기 (<span id="historyCountText">0</span>)
+          </button>
+        </div>
+        <div id="recentList" class="space-y-2 text-sm">
+          <p class="text-xs text-slate-400 py-3 text-center">첫 번째 카드를 뽑아보세요!</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Korean Spelling O/X Mini-Game View -->
+    <section id="viewQuiz" class="hidden">
+      <!-- Quiz Top Status Bar -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl p-3.5 mb-5 shadow-sm flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 text-xs sm:text-sm font-bold">
+          <span id="quizProgressLabel" class="px-2.5 py-1 rounded-lg bg-[#14213D] text-white">Q 1 / 100</span>
+          <span class="text-emerald-700">정답 <span id="quizCorrectCount">0</span></span>
+          <span class="text-rose-600">오답 <span id="quizWrongCount">0</span></span>
+        </div>
+        <button id="quizRestartBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          🔄 처음부터
+        </button>
+      </div>
+
+      <!-- Active Quiz Card -->
+      <div id="quizCard" class="rounded-3xl bg-white p-6 sm:p-8 shadow-xl border-2 border-[#14213D]/10 mb-5">
+        <div class="flex items-center justify-between mb-4">
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900">한글 맞춤법 O/X</span>
+        </div>
+
+        <div class="py-6 sm:py-8 text-center">
+          <p class="text-xs font-bold text-[#E05A47] mb-3 tracking-wide">밑줄 친 부분이 맞을까요?</p>
+          <h2 id="quizSentence" class="serif-kr text-2xl sm:text-3xl font-bold text-[#14213D] leading-snug break-keep">
+            "오늘은 <span class="underline decoration-[#E05A47] decoration-4 underline-offset-4">왠지</span> 기분이 좋다."
+          </h2>
+        </div>
+
+        <!-- O / X Action Buttons -->
+        <div id="quizButtons" class="grid grid-cols-2 gap-3 sm:gap-4 mt-2">
+          <button id="btnO" type="button" class="ox-btn-o py-4 sm:py-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-2xl sm:text-3xl flex flex-col items-center justify-center gap-0.5 disabled:opacity-50 disabled:cursor-not-allowed">
+            <span>O</span>
+            <span class="text-xs font-bold opacity-90">맞다!</span>
+          </button>
+          <button id="btnX" type="button" class="ox-btn-x py-4 sm:py-5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-2xl sm:text-3xl flex flex-col items-center justify-center gap-0.5 disabled:opacity-50 disabled:cursor-not-allowed">
+            <span>X</span>
+            <span class="text-xs font-bold opacity-90">틀리다!</span>
+          </button>
+        </div>
+
+        <!-- Explanation Box (shown after meme effect / answer) -->
+        <div id="quizExplainBox" class="hidden mt-6 p-5 rounded-2xl border-2">
+          <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+            <span id="explainBadge" class="px-3 py-1 rounded-full text-xs font-black"></span>
+            <span id="explainCorrectAnswer" class="text-xs font-bold text-slate-600"></span>
+          </div>
+          <p id="explainText" class="text-sm sm:text-base text-slate-700 font-medium leading-relaxed break-keep mb-4"></p>
+          <div class="flex justify-end">
+            <button id="quizNextBtn" type="button" class="px-5 py-2.5 rounded-xl bg-[#14213D] hover:bg-[#1e3157] text-white text-sm font-bold transition shadow-md">
+              다음 문제 →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiz Complete Screen -->
+      <div id="quizResultBox" class="hidden rounded-3xl bg-[#14213D] text-white p-8 text-center shadow-xl">
+        <p class="text-xs font-bold tracking-widest uppercase text-amber-300 mb-2">QUIZ COMPLETE</p>
+        <h2 class="serif-kr text-3xl font-bold mb-3">모든 문제를 풀었습니다!</h2>
+        <p id="quizFinalScoreText" class="text-lg font-bold text-amber-200 mb-6"></p>
+        <button id="quizRetryAllBtn" type="button" class="btn-press px-7 py-3.5 rounded-2xl bg-[#E05A47] hover:bg-[#d14e3c] text-white font-black text-base">
+          🔄 다시 도전하기
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Full History Modal -->
+  <div id="historyModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        <div>
+          <h3 id="historyModalTitle" class="text-base font-black text-[#14213D]">전체 뽑기 기록</h3>
+          <p class="text-xs text-slate-500">누른 카드를 클릭하면 메인 화면에서 다시 볼 수 있어요.</p>
+        </div>
+        <button id="closeHistoryBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg flex items-center justify-center" aria-label="닫기">
+          ×
+        </button>
+      </div>
+      <div id="historyModalList" class="modal-scroll p-4 overflow-y-auto space-y-2 flex-1"></div>
+      <div class="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <button id="clearHistoryBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-rose-300 hover:text-rose-600 text-xs font-bold text-slate-600 transition">
+          기록 비우기
+        </button>
+        <div id="clearConfirmGroup" class="hidden flex items-center gap-2">
+          <span class="text-xs font-bold text-rose-700">모두 지울까요?</span>
+          <button id="clearCancelBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold">취소</button>
+          <button id="clearConfirmBtn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">삭제</button>
+        </div>
+        <button id="closeHistoryFooterBtn" type="button" class="px-4 py-1.5 rounded-xl bg-[#14213D] text-white text-xs font-bold">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Meme Reaction Effect Overlay (O = 티~원 / X = 줴줴이야~) -->
+  <div id="memeOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="정답 결과 이펙트">
+    <div id="memeCard" class="modal-scroll bg-white rounded-3xl px-5 py-6 sm:px-10 sm:py-8 max-w-sm w-full max-h-[90dvh] overflow-y-auto text-center shadow-2xl border-4 border-[#14213D]">
+      <p id="memeStatusPill" class="inline-block px-3 py-1 rounded-full text-xs font-black mb-2"></p>
+      <div id="memeText" class="meme-font text-6xl sm:text-7xl text-black leading-none mb-2 select-none">티~원</div>
+      <div class="w-44 h-44 sm:w-64 sm:h-64 mx-auto flex items-center justify-center bg-white overflow-hidden">
+        <img id="memeImg" src="" decoding="async" alt="반응 캐릭터" class="w-full h-full object-contain" />
+      </div>
+      <button id="memeDismissBtn" type="button" class="mt-4 w-full py-3 rounded-2xl bg-[#14213D] hover:bg-[#1e3157] text-white font-bold text-sm transition shadow-md">
+        문제 풀이 보기
+      </button>
+    </div>
+  </div>
+
+  <!-- Catalog Modal (명언 | 퀴즈 전체 보기) -->
+  <div id="catalogModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="catalogModalTitle">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        <div>
+          <h3 id="catalogModalTitle" class="text-base font-black text-[#14213D]">전체 목록 보기</h3>
+          <p class="text-xs text-slate-500">삽입된 명언 100개와 한글 맞춤법 퀴즈 100개를 확인할 수 있어요.</p>
+        </div>
+        <button id="closeCatalogBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg flex items-center justify-center" aria-label="닫기">
+          ×
+        </button>
+      </div>
+      <div class="px-5 pt-3 pb-2 border-b border-slate-100 bg-slate-50/70">
+        <div class="flex items-center justify-center gap-3 bg-white p-1.5 rounded-2xl border border-slate-200/80">
+          <button id="catalogTabQuotes" type="button" class="flex-1 py-2 rounded-xl text-sm font-black transition bg-[#14213D] text-white shadow-sm">
+            명언 (100)
+          </button>
+          <span class="text-slate-300 font-light select-none" aria-hidden="true">|</span>
+          <button id="catalogTabQuiz" type="button" class="flex-1 py-2 rounded-xl text-sm font-black transition text-slate-600 hover:text-[#14213D]">
+            퀴즈 (100)
+          </button>
+        </div>
+        <div id="catalogQuoteFilters" class="flex flex-wrap gap-1.5 mt-2.5">
+          <button type="button" data-cfilter="all" class="cfilter-btn px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#14213D] text-white">전체 100</button>
+          <button type="button" data-cfilter="idiom" class="cfilter-btn px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700">사자성어 34</button>
+          <button type="button" data-cfilter="english" class="cfilter-btn px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700">영문 명언 33</button>
+          <button type="button" data-cfilter="quote" class="cfilter-btn px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700">인생 명언 33</button>
+        </div>
+      </div>
+      <div id="catalogList" class="modal-scroll p-4 overflow-y-auto space-y-2 flex-1"></div>
+      <div class="px-5 py-3 border-t border-slate-100 flex justify-end bg-slate-50/70">
+        <button id="closeCatalogFooterBtn" type="button" class="px-4 py-1.5 rounded-xl bg-[#14213D] text-white text-xs font-bold">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast toast-safe fixed left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-[#14213D] text-white px-4 py-2.5 rounded-full text-xs font-bold shadow-lg z-50 max-w-[90vw] text-center whitespace-nowrap">
+    복사되었습니다!
+  </div>
+
+  <script>
+    const MEME_CORRECT_IMG = "data:image/webp;base64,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";
+    const MEME_WRONG_IMG = "data:image/webp;base64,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";
+
+    const ITEMS = [
+      // 사자성어·고사성어 (34)
+      { id: 'i1', cat: 'idiom', catLabel: '사자성어', sub: '愚公移山', main: '우공이산', meaning: '어리석은 영감이 산을 옮긴다. 꾸준히 밀어붙이면 결국 큰일을 이룬다.', meta: '끝까지 해내는 힘', tip: '오늘 딱 한 가지만이라도 꾸준히 끝내보기!' },
+      { id: 'i2', cat: 'idiom', catLabel: '사자성어', sub: '磨斧作針', main: '마부작침', meaning: '도끼를 갈아 바늘을 만든다. 아무리 힘든 일도 노력하면 이룬다.', meta: '포기하지 않는 끈기', tip: '작은 반복이 결국 실력이 됩니다.' },
+      { id: 'i3', cat: 'idiom', catLabel: '사자성어', sub: '初志一貫', main: '초지일관', meaning: '처음에 품은 뜻을 끝까지 관철한다.', meta: '흔들리지 않는 소신', tip: '올해 처음 세웠던 목표를 떠올려 보세요.' },
+      { id: 'i4', cat: 'idiom', catLabel: '고사성어', sub: '塞翁之馬', main: '새옹지마', meaning: '인생의 길흉화복은 변화가 많아 미리 단정하기 어렵다.', meta: '위기를 기회로', tip: '지금의 아쉬움이 다음 행운의 시작일 수 있어요.' },
+      { id: 'i5', cat: 'idiom', catLabel: '사자성어', sub: '有備無患', main: '유비무환', meaning: '미리 준비가 되어 있으면 근심할 일이 없다.', meta: '든든한 준비', tip: '내일 쓸 물건 하나만 미리 챙겨두기.' },
+      { id: 'i6', cat: 'idiom', catLabel: '사자성어', sub: '易地思之', main: '역지사지', meaning: '처지를 바꾸어 상대방의 입장에서 생각해 본다.', meta: '성숙한 공감', tip: '말하기 전 상대 기분을 1초만 먼저 떠올려 보기.' },
+      { id: 'i7', cat: 'idiom', catLabel: '사자성어', sub: '溫故知新', main: '온고지신', meaning: '옛것을 익혀 새로운 것을 깨닫는다.', meta: '배움의 확장', tip: '예전 노트나 기억에서 힌트를 찾아보세요.' },
+      { id: 'i8', cat: 'idiom', catLabel: '사자성어', sub: '日就月將', main: '일취월장', meaning: '날로 달로 학업이나 실력이 끊임없이 발전한다.', meta: '빛나는 성장', tip: '어제보다 1%만 나아져도 충분합니다!' },
+      { id: 'i9', cat: 'idiom', catLabel: '사자성어', sub: '切磋琢磨', main: '절차탁마', meaning: '옥이나 돌을 갈고 닦듯 학문과 인격을 끊임없이 수양한다.', meta: '함께하는 성장', tip: '서로에게 좋은 자극이 되는 친구에게 고마움 전하기.' },
+      { id: 'i10', cat: 'idiom', catLabel: '사자성어', sub: '大器晩成', main: '대기만성', meaning: '큰 그릇은 늦게 이루어진다. 크게 될 사람은 시간이 걸린다.', meta: '나만의 속도', tip: '남과 비교하지 말고 내 페이스를 믿으세요.' },
+      { id: 'i11', cat: 'idiom', catLabel: '사자성어', sub: '克己復禮', main: '극기복례', meaning: '자신의 욕심을 이겨내고 예의와 도리에 맞도록 행동한다.', meta: '단단한 자기절제', tip: '유혹을 한 번만 이겨내도 자존감이 올라가요.' },
+      { id: 'i12', cat: 'idiom', catLabel: '사자성어', sub: '百折不屈', main: '백절불굴', meaning: '백 번 꺾여도 결코 굴하지 않는 굳센 의지.', meta: '꺾이지 않는 마음', tip: '실수해도 다시 시작하는 사람이 결국 이깁니다.' },
+      { id: 'i13', cat: 'idiom', catLabel: '고사성어', sub: '管鮑之交', main: '관포지교', meaning: '관중과 포숙아의 우정처럼 서로를 깊이 이해하고 믿는 사이.', meta: '변치 않는 우정', tip: '곁에서 믿어주는 친구에게 먼저 안부 건네기.' },
+      { id: 'i14', cat: 'idiom', catLabel: '사자성어', sub: '和而不同', main: '화이부동', meaning: '남과 조화롭게 어울리되 줏대 없이 휩쓸리지는 않는다.', meta: '배려와 주체성', tip: '다름을 인정하면서 내 색깔도 지켜보세요.' },
+      { id: 'i15', cat: 'idiom', catLabel: '사자성어', sub: '居安思危', main: '거안사위', meaning: '편안할 때일수록 다가올 위기를 미리 생각하고 대비한다.', meta: '겸손한 준비', tip: '여유 있을 때 다음 할 일을 하나만 점검하기.' },
+      { id: 'i16', cat: 'idiom', catLabel: '사자성어', sub: '自手成家', main: '자수성가', meaning: '스스로의 힘과 노력으로 집안을 일으키고 성공을 이룬다.', meta: '스스로 만든 가치', tip: '요행보다 내 손으로 쌓은 실력이 진짜 자산!' },
+      { id: 'i17', cat: 'idiom', catLabel: '사자성어', sub: '開卷有益', main: '개권유익', meaning: '책을 펼치면 언제나 얻는 이익과 배움이 있다.', meta: '독서의 힘', tip: '오늘 딱 두 페이지만이라도 책 펼쳐보기.' },
+      { id: 'i18', cat: 'idiom', catLabel: '사자성어', sub: '捲土重來', main: '권토중래', meaning: '실패를 딛고 힘을 길러 다시 힘차게 도전한다.', meta: '멋진 재도전', tip: '잠시 멈춘 건 더 멀리 뛰기 위한 준비입니다.' },
+      { id: 'i19', cat: 'idiom', catLabel: '사자성어', sub: '臥薪嘗膽', main: '와신상담', meaning: '장작 위에서 자고 쓸개를 핥으며 목표를 위해 고난을 견딘다.', meta: '치열한 인내', tip: '지금의 불편함이 나중의 큰 성과가 됩니다.' },
+      { id: 'i20', cat: 'idiom', catLabel: '사자성어', sub: '結草報恩', main: '결초보은', meaning: '죽어서라도 입은 은혜를 반드시 갚는다.', meta: '감사하는 마음', tip: '고마웠던 분께 짧은 메시지 하나 보내보기.' },
+      { id: 'i21', cat: 'idiom', catLabel: '사자성어', sub: '先見之明', main: '선견지명', meaning: '앞으로 일어날 일을 미리 내다보는 밝은 지혜.', meta: '멀리 보는 눈', tip: '당장 눈앞보다 한 학기 뒤를 그려보세요.' },
+      { id: 'i22', cat: 'idiom', catLabel: '사자성어', sub: '水滴穿石', main: '수적천석', meaning: '떨어지는 물방울이 바위를 뚫듯 작은 노력이 쌓여 큰일을 이룬다.', meta: '꾸준함의 기적', tip: '하루 10분의 복습이 몇 달 뒤엔 바위를 뚫어요.' },
+      { id: 'i23', cat: 'idiom', catLabel: '사자성어', sub: '盡人事待天命', main: '진인사대천명', meaning: '사람으로서 할 일을 다한 뒤에 하늘의 뜻을 기다린다.', meta: '최선과 담담함', tip: '결과 걱정 전에 내가 할 수 있는 만큼 먼저 채우기.' },
+      { id: 'i24', cat: 'idiom', catLabel: '사자성어', sub: '桑田碧海', main: '상전벽해', meaning: '뽕나무밭이 푸른 바다로 변하듯 세상이 몰라보게 바뀐다.', meta: '변화에의 적응', tip: '세상은 빠르게 변하니 호기심을 잃지 마세요.' },
+      { id: 'i25', cat: 'idiom', catLabel: '고사성어', sub: '螢雪之功', main: '형설지공', meaning: '반딧불과 눈빛으로 공부하듯 어려움을 이겨내며 쌓은 공적.', meta: '학업의 집념', tip: '열악한 환경보다 지금 집중하는 마음이 더 강합니다.' },
+      { id: 'i26', cat: 'idiom', catLabel: '고사성어', sub: '破釜沈舟', main: '파부침주', meaning: '솥을 깨고 배를 가라앉히듯 돌아갈 길을 끊고 결사적으로 임한다.', meta: '단단한 각오', tip: '결정했다면 핑계와 망설임을 줄여보세요.' },
+      { id: 'i27', cat: 'idiom', catLabel: '사자성어', sub: '苦盡甘來', main: '고진감래', meaning: '쓴 것이 다하면 단 것이 온다. 고생 끝에 낙이 온다.', meta: '기다림의 보상', tip: '버티는 시간이 결국 가장 달콤한 열매로 돌아와요.' },
+      { id: 'i28', cat: 'idiom', catLabel: '사자성어', sub: '正心誠意', main: '정심성의', meaning: '마음을 바르게 하고 뜻을 정성스럽게 한다.', meta: '진정성 있는 태도', tip: '요령보다 기본기와 진심을 먼저 챙겨보세요.' },
+      { id: 'i29', cat: 'idiom', catLabel: '사자성어', sub: '堂堂正正', main: '당당정정', meaning: '태도가 떳떳하고 바르며 당당하다.', meta: '흔들리지 않는 태도', tip: '실력만큼 중요한 건 당당한 눈빛과 태도!' },
+      { id: 'i30', cat: 'idiom', catLabel: '사자성어', sub: '以德報怨', main: '이덕보원', meaning: '원한을 덕으로 갚는다. 미움 대신 선함으로 대한다.', meta: '그릇이 큰 사람', tip: '복수에 쓸 에너지를 내 성장에 써보세요.' },
+      { id: 'i31', cat: 'idiom', catLabel: '고사성어', sub: '知彼知己', main: '지피지기', meaning: '상대를 알고 나를 알면 백 번 싸워도 위태롭지 않다.', meta: '객관적인 자기 이해', tip: '내 강점과 약점을 정확히 아는 게 출발점입니다.' },
+      { id: 'i32', cat: 'idiom', catLabel: '사자성어', sub: '不言實行', main: '불언실행', meaning: '말로 떠벌리지 않고 조용히 행동으로 옮긴다.', meta: '묵묵한 실행', tip: '계획을 말하기 전에 오늘 한 페이지 먼저!' },
+      { id: 'i33', cat: 'idiom', catLabel: '사자성어', sub: '實事求是', main: '실사구시', meaning: '사실에 바탕을 두어 진리와 실리를 탐구한다.', meta: '현실적인 통찰', tip: '막연한 추측 대신 근거와 사실로 판단하기.' },
+      { id: 'i34', cat: 'idiom', catLabel: '사자성어', sub: '自强不息', main: '자강불식', meaning: '스스로 힘쓰고 쉬지 않으며 끊임없이 발전한다.', meta: '지치지 않는 성장', tip: '어제보다 한 걸음만 더 나아가도 충분합니다.' },
+
+      // 영문 명언 (33)
+      { id: 'e1', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: "It always seems impossible until it's done.", meaning: '해내기 전까지는 언제나 불가능해 보인다.', meta: '— Nelson Mandela', tip: '지금 막막한 일도 끝내고 나면 별거 아닐 수 있어요.' },
+      { id: 'e2', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH PROVERB', main: 'Actions speak louder than words.', meaning: '말보다 행동이 더 크게 말한다.', meta: '— 영미 속담', tip: '거창한 다짐보다 작은 실행 하나!' },
+      { id: 'e3', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH PROVERB', main: 'Where there is a will, there is a way.', meaning: '뜻이 있는 곳에 길이 있다.', meta: '— 영미 속담', tip: '진짜 하고 싶은 일엔 꼭 방법이 열립니다.' },
+      { id: 'e4', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Success is the sum of small efforts, repeated day in and day out.', meaning: '성공은 매일 반복되는 작은 노력들의 합이다.', meta: '— Robert Collier', tip: '하루 10분의 힘을 무시하지 마세요.' },
+      { id: 'e5', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH PROVERB', main: 'Well begun is half done.', meaning: '시작이 반이다.', meta: '— 영미 속담', tip: '고민될 때는 딱 5분만 먼저 시작하기!' },
+      { id: 'e6', cat: 'english', catLabel: '영문 명언', sub: 'PROVERB', main: 'Little by little, a little becomes a lot.', meaning: '조금씩 조금씩, 작은 것이 모여 큰 것이 된다.', meta: '— 탄자니아 속담', tip: '티끌 같은 복습과 습관이 결국 실력이 됩니다.' },
+      { id: 'e7', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'A journey of a thousand miles begins with a single step.', meaning: '천 리 길도 한 걸음부터 시작된다.', meta: '— 노자 (Lao Tzu)', tip: '오늘 내디딜 가장 가벼운 첫 걸음을 골라보세요.' },
+      { id: 'e8', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Keep your face toward the sunshine, and shadows fall behind you.', meaning: '얼굴을 햇빛 쪽으로 향하면 그림자는 등 뒤로 숨는다.', meta: '— Walt Whitman', tip: '오늘은 걱정보다 즐거울 일 한 가지를 먼저 떠올리기.' },
+      { id: 'e9', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Do not let what you cannot do interfere with what you can do.', meaning: '할 수 없는 일이 할 수 있는 일을 방해하게 두지 마라.', meta: '— John Wooden', tip: '안 되는 것보다 지금 가능한 것에 집중해요.' },
+      { id: 'e10', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Dream big, start small, act now.', meaning: '꿈은 크게, 시작은 작게, 행동은 지금 당장.', meta: '— 액션 슬로건', tip: '미뤄둔 작은 할 일 하나, 오늘 바로 클리어!' },
+      { id: 'e11', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Luck is what happens when preparation meets opportunity.', meaning: '행운이란 준비가 기회를 만났을 때 일어나는 일이다.', meta: '— Seneca', tip: '꾸준한 준비가 내일의 운을 만듭니다.' },
+      { id: 'e12', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH PROVERB', main: 'Practice makes perfect.', meaning: '연습이 완벽을 만든다.', meta: '— 영미 속담', tip: '서툰 것도 열 번만 해보면 손에 익어요.' },
+      { id: 'e13', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH PROVERB', main: 'Fall seven times, stand up eight.', meaning: '일곱 번 넘어져도 여덟 번 일어나라.', meta: '— 칠전팔기 격언', tip: '넘어진 횟수보다 다시 선 횟수가 중요합니다.' },
+      { id: 'e14', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Believe you can and you are halfway there.', meaning: '할 수 있다고 믿으면 이미 반은 온 것이다.', meta: '— Theodore Roosevelt', tip: '스스로를 의심하기 전에 먼저 응원해 주세요.' },
+      { id: 'e15', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH PROVERB', main: 'Pride goes before a fall.', meaning: '교만은 패망의 선봉이다.', meta: '— 영미 속담', tip: '잘될 때일수록 기본과 겸손을 잊지 않기.' },
+      { id: 'e16', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'The future depends on what you do today.', meaning: '미래는 당신이 오늘 무엇을 하느냐에 달려 있다.', meta: '— Mahatma Gandhi', tip: '거창한 내일보다 소중한 오늘 한 시간!' },
+      { id: 'e17', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Stay hungry, stay foolish.', meaning: '늘 갈망하고, 늘 우직하게 도전하라.', meta: '— Steve Jobs', tip: '호기심을 잃지 않는 태도가 가장 큰 자산입니다.' },
+      { id: 'e18', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Done is better than perfect.', meaning: '완벽한 것보다 끝내는 것이 낫다.', meta: '— Sheryl Sandberg', tip: '완벽하려다 미루지 말고 일단 끝까지 완성하기.' },
+      { id: 'e19', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Turn your wounds into wisdom.', meaning: '당신의 상처를 지혜로 바꾸어라.', meta: '— Oprah Winfrey', tip: '힘들었던 경험도 시간이 지나면 단단한 힘이 됩니다.' },
+      { id: 'e20', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'You miss 100% of the shots you do not take.', meaning: '시도하지 않은 슛은 100% 놓친다.', meta: '— Wayne Gretzky', tip: '실패보다 아까운 건 아예 시작하지 않은 일입니다.' },
+      { id: 'e21', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Doubt kills more dreams than failure ever will.', meaning: '의심은 실패보다 더 많은 꿈을 무너뜨린다.', meta: '— Suzy Kassem', tip: '안 될 이유보다 될 이유 한 가지를 먼저 찾기.' },
+      { id: 'e22', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Make each day your masterpiece.', meaning: '매일을 당신의 걸작으로 만들어라.', meta: '— John Wooden', tip: '오늘 하루를 정성스럽게 채워보세요.' },
+      { id: 'e23', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Strive for progress, not perfection.', meaning: '완벽이 아니라 발전을 향해 나아가라.', meta: '— 성장 슬로건', tip: '어제보다 조금만 나아져도 충분히 잘한 겁니다.' },
+      { id: 'e24', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'What we think, we become.', meaning: '우리가 생각하는 대로 우리는 되어 간다.', meta: '— 동양 격언 영문판', tip: '스스로에게 건네는 말을 긍정적으로 바꿔보세요.' },
+      { id: 'e25', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Energy flows where attention goes.', meaning: '집중하는 곳으로 에너지가 흐른다.', meta: '— 자기계발 격언', tip: '걱정 대신 지금 해야 할 한 가지에 시선을 두기.' },
+      { id: 'e26', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Be stronger than your strongest excuse.', meaning: '당신의 가장 강한 핑계보다 더 강해져라.', meta: '— 동기부여 격언', tip: '핑계가 떠오를 때 딱 3분만 먼저 움직여 보기.' },
+      { id: 'e27', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Hard work beats talent when talent does not work hard.', meaning: '재능이 노력하지 않을 때, 노력은 재능을 이긴다.', meta: '— Tim Notke', tip: '꾸준히 하는 사람을 이길 수 있는 건 없습니다.' },
+      { id: 'e28', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Small steps every day lead to big results.', meaning: '매일의 작은 걸음이 큰 결과를 만든다.', meta: '— 습관 격언', tip: '오늘도 작지만 확실한 한 걸음을 남겨보세요.' },
+      { id: 'e29', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Kindness is a language everyone can understand.', meaning: '친절은 누구나 이해할 수 있는 언어다.', meta: '— Mark Twain (전언)', tip: '말이 서툴러도 따뜻한 태도는 그대로 전해져요.' },
+      { id: 'e30', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Focus on the step in front of you.', meaning: '눈앞에 놓인 한 걸음에 집중하라.', meta: '— 집중 격언', tip: '멀리 있는 산 전체 말고 바로 다음 계단 하나!' },
+      { id: 'e31', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Discipline weighs ounces, regret weighs tons.', meaning: '절제의 무게는 몇 그램이지만 후회의 무게는 수 톤이다.', meta: '— Jim Rohn', tip: '조금 귀찮을 때 해치우면 밤이 훨씬 편해집니다.' },
+      { id: 'e32', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Never stop learning, because life never stops teaching.', meaning: '배움을 멈추지 마라. 인생은 가르침을 멈추지 않으니까.', meta: '— 배움 격언', tip: '오늘 하루에서 배운 작은 사실 하나 떠올려 보기.' },
+      { id: 'e33', cat: 'english', catLabel: '영문 명언', sub: 'ENGLISH QUOTE', main: 'Your vibe attracts your tribe.', meaning: '당신의 태도가 당신 곁의 사람을 만든다.', meta: '— 관계 격언', tip: '먼저 웃어 주면 좋은 사람들이 모입니다.' },
+
+      // 인생 명언 (33)
+      { id: 'q1', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '실패는 성공의 어머니이다.', meaning: '시행착오는 끝이 아니라 다음 도전을 단단하게 만드는 밑거름입니다.', meta: '— 토머스 에디슨', tip: '틀린 문제나 실수는 내 약점을 알려주는 친절한 힌트!' },
+      { id: 'q2', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '지혜로운 사람은 화를 내기 전에 한 번 더 생각한다.', meaning: '감정이 앞서기 전에 잠깐 숨을 고르는 여유가 품격을 만듭니다.', meta: '— 동양 격언', tip: '욱하는 순간엔 속으로 셋까지만 세어보기.' },
+      { id: 'q3', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '가장 큰 영광은 넘어지지 않는 것이 아니라, 넘어질 때마다 다시 일어서는 것이다.', meaning: '진짜 강함은 완벽함이 아니라 회복력에서 나옵니다.', meta: '— 넬슨 만델라', tip: '시험이 아쉬웠어도 다시 일어나면 됩니다.' },
+      { id: 'q4', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '시간은 금이다.', meaning: '모두에게 공평하게 주어진 하루를 어떻게 쓰느냐가 내일을 바꿉니다.', meta: '— 벤자민 프랭클린', tip: '오늘 나에게 선물할 알찬 30분을 정해보세요.' },
+      { id: 'q5', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '행복은 멀리 있는 목표가 아니라, 지금 이 순간의 태도다.', meaning: '결과가 나와야만 행복한 게 아니라 일상 속 작은 만족이 행복입니다.', meta: '— 오늘의 생각', tip: '오늘 좋았던 사소한 순간 하나를 기억해 두기.' },
+      { id: 'q6', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '자신을 믿는 순간, 어떻게 살아야 할지 알게 된다.', meaning: '다른 사람의 기준보다 내 안의 목소리를 먼저 존중해 주세요.', meta: '— 요한 볼프강 폰 괴테', tip: '오늘 하루, 남과 비교하지 않기 챌린지!' },
+      { id: 'q7', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '좋은 말은 듣기 좋고, 진심 어린 말은 오래 남는다.', meaning: '화려한 말보다 따뜻한 진심이 사람의 마음을 움직입니다.', meta: '— 소통 격언', tip: '오늘 친구에게 진심 어린 칭찬 한마디 건네기.' },
+      { id: 'q8', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '늦었다고 생각할 때가 가장 빠르다.', meaning: '고민만 하며 보내는 시간보다 지금 바로 움직이는 게 훨씬 낫습니다.', meta: '— 생활 격언', tip: '내일로 미루려던 일, 오늘 10%만 손대보기.' },
+      { id: 'q9', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '독서는 마음의 양식이다.', meaning: '한 문장이라도 읽고 생각하면 시야가 넓어집니다.', meta: '— 고전 격언', tip: '잠들기 전 5분만 스마트폰 대신 책 펼치기.' },
+      { id: 'q10', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '내가 바라는 변화를 먼저 내가 되어라.', meaning: '환경이나 남을 탓하기 전에 내 작은 태도부터 바꿔볼 수 있어요.', meta: '— 마하트마 간디', tip: '먼저 웃으며 인사하면 교실 분위기가 달라집니다.' },
+      { id: 'q11', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '아는 것이 힘이다.', meaning: '제대로 배우고 이해한 지식은 누구도 빼앗아 갈 수 없는 무기입니다.', meta: '— 프랜시스 베이컨', tip: '궁금한 게 생기면 바로 찾아보는 습관!' },
+      { id: 'q12', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '시작이 반이다.', meaning: '가장 어려운 단계는 언제나 첫 버튼을 누르는 순간입니다.', meta: '— 아리스토텔레스', tip: '하기 싫은 일도 딱 3분만 열어두기.' },
+      { id: 'q13', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '성공한 사람이 되기보다 가치 있는 사람이 되라.', meaning: '숫자와 점수만이 아니라 주변에 남기는 온기도 큰 성취입니다.', meta: '— 알베르트 아인슈타인', tip: '오늘 작은 친절 하나를 실천해 보세요.' },
+      { id: 'q14', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '작은 습관이 쌓여 큰 인생을 만든다.', meaning: '인생은 하루아침의 결심이 아니라 평소의 루틴으로 달라집니다.', meta: '— 생활 격언', tip: '물 한 잔, 스트레칭 1분처럼 쉬운 습관부터!' },
+      { id: 'q15', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '어제의 나와 비교하며 오늘을 살아가라.', meaning: '타인의 속도에 흔들리지 않고 나만의 성장 곡선을 그려가면 됩니다.', meta: '— 성장 격언', tip: '지난달의 나보다 조금이라도 단단해졌으면 성공!' },
+      { id: 'q16', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '질문하는 사람이 결국 답을 찾는다.', meaning: '모르는 걸 부끄러워하지 않고 묻는 태도가 실력을 키웁니다.', meta: '— 배움 격언', tip: '이해가 안 될 땐 메모해서 꼭 질문해 보기.' },
+      { id: 'q17', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '태도가 고도를 결정한다.', meaning: '같은 상황에서도 어떤 마음으로 마주하느냐에 따라 도달하는 높이가 달라집니다.', meta: '— 지그 지글러', tip: '투덜거릴 힘으로 할 일 한 개 먼저 끝내기.' },
+      { id: 'q18', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '기회는 준비된 사람의 문을 두드린다.', meaning: '운이 없을 때는 실력을 쌓는 준비 기간으로 삼으면 됩니다.', meta: '— 루이 파스퇴르', tip: '오늘의 준비가 뜻밖의 기회로 연결됩니다.' },
+      { id: 'q19', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '말은 마음의 소리다.', meaning: '자주 쓰는 말이 내 생각과 분위기를 그대로 만들어 냅니다.', meta: '— 언어 격언', tip: '"안 돼" 대신 "해 보자"를 한 번 더 써보기.' },
+      { id: 'q20', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '건강을 잃으면 전부를 잃는다.', meaning: '아무리 좋은 목표도 체력과 마음이 지치면 오래 가기 어렵습니다.', meta: '— 건강 격언', tip: '오늘 밤엔 평소보다 30분만 일찍 누워보기.' },
+      { id: 'q21', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '멀리 가려면 함께 가라.', meaning: '혼자서는 지치는 길도 서로 응원하는 동행이 있으면 끝까지 갈 수 있습니다.', meta: '— 아프리카 속담', tip: '옆자리 친구에게 따뜻한 응원 한마디!' },
+      { id: 'q22', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '겸손은 모든 미덕의 시작이다.', meaning: '스스로를 낮추는 사람이 오히려 더 많은 것을 배웁니다.', meta: '— 동양 격언', tip: '잘 아는 내용도 한 번 더 확인하는 여유.' },
+      { id: 'q23', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '감사는 행복을 부르는 가장 빠른 열쇠다.', meaning: '없는 것보다 이미 가진 것에 눈을 돌릴 때 마음이 단단해집니다.', meta: '— 감사 격언', tip: '오늘 고마웠던 일 세 가지만 속으로 세어보기.' },
+      { id: 'q24', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '가장 어두운 밤도 결국 끝나고 해는 뜬다.', meaning: '지금 힘든 시기도 영원하지 않으니 너무 조급해하지 마세요.', meta: '— 빅토르 위고', tip: '오늘의 걱정은 내일 아침에 다시 꺼내 보기.' },
+      { id: 'q25', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '경청은 상대에게 줄 수 있는 가장 큰 존중이다.', meaning: '잘 말하는 것보다 끝까지 진심으로 들어 주는 태도가 관계를 살립니다.', meta: '— 소통 격언', tip: '오늘은 말 끊지 않고 끝까지 들어 주기.' },
+      { id: 'q26', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '자신의 속도를 지키는 사람이 끝까지 완주한다.', meaning: '초반에 남보다 느려 보여도 지치지 않고 가는 사람이 이깁니다.', meta: '— 마라톤 격언', tip: '잠깐 쉬어도 괜찮아요. 포기만 하지 마세요.' },
+      { id: 'q27', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '불평은 상황을 바꾸지 않지만, 행동은 바꾼다.', meaning: '마음에 들지 않는 일이 있다면 내가 바꿀 수 있는 한 가지부터 찾으세요.', meta: '— 실행 격언', tip: '불평 한 번 대신 작은 해결책 하나 떠올리기.' },
+      { id: 'q28', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '인내는 쓰지만 그 열매는 달다.', meaning: '지금의 노력이 당장 보이지 않아도 보이지 않는 곳에서 단단히 뿌리를 내립니다.', meta: '— 장 자크 루소', tip: '대나무처럼 땅속에서 준비하는 시간도 성장입니다.' },
+      { id: 'q29', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '실수를 두려워하지 말고, 같은 실수만 줄여라.', meaning: '완벽한 사람은 없지만 기록하고 고치는 사람은 반드시 성장합니다.', meta: '— 학습 격언', tip: '오답 노트 한 줄이 열 문제보다 값집니다.' },
+      { id: 'q30', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '좋은 환경이 좋은 습관을 만든다.', meaning: '의지력만 믿지 말고 집중하기 쉬운 책상과 환경을 먼저 만들어 보세요.', meta: '— 환경 격언', tip: '휴대폰을 잠깐 서랍에 넣어두는 것만으로 충분해요.' },
+      { id: 'q31', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '오늘을 충실히 사는 것이 내일을 위한 최고의 준비다.', meaning: '아직 오지 않은 미래를 미리 걱정하느라 오늘을 놓치지 마세요.', meta: '— 현재 집중 격언', tip: '지금 눈앞의 한 시간에 집중해 보기.' },
+      { id: 'q32', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '진짜 용기는 두려움이 없는 게 아니라, 두려움을 안고도 한 걸음 나아가는 것이다.', meaning: '떨리고 불안한 건 자연스러운 마음이며, 그대로 시작해도 괜찮습니다.', meta: '— 용기 격언', tip: '긴장된다는 건 그만큼 잘하고 싶다는 뜻!' },
+      { id: 'q33', cat: 'quote', catLabel: '인생 명언', sub: 'LIFE QUOTE', main: '당신이 흘린 땀은 결코 당신을 배신하지 않는다.', meaning: '당장 결과로 드러나지 않아도 노력의 흔적은 반드시 내 안에 남습니다.', meta: '— 노력 격언', tip: '오늘 고생한 나 자신에게 작은 칭찬 한마디.' },
+    ];
+
+    const SPELLING_QUIZ = [
+      // 1~10: 사이시옷 / 한자어 표기
+      { before: '교실 ', target: '위층', after: '에서 발표 준비 소리가 들렸다.', answer: true, wrongForm: '윗층', explain: '거센소리나 된소리 앞에서는 사이시옷을 적지 않습니다. 따라서 ‘윗층’이 아니라 ‘위층’이 맞습니다.' },
+      { before: '급식실 앞에서 친구와 ', target: '촛점', after: '이 맞지 않아 잠깐 다퉜다.', answer: false, explain: '정답은 ‘초점’입니다! 한자어에는 원칙적으로 사이시옷을 적지 않으며, 예외 6개(곳간·셋방·숫자·찻간·툇간·횟수)만 인정됩니다.' },
+      { before: '수능까지 남은 ', target: '횟수', after: '를 세어 보며 마음을 다잡았다.', answer: true, wrongForm: '회수', explain: '한자어에 사이시옷을 적는 6개 예외 단어(곳간·셋방·숫자·찻간·툇간·횟수) 중 하나이므로 ‘횟수’가 맞습니다.' },
+      { before: '문제를 풀 때 핵심 ', target: '갯수', after: '를 빠짐없이 확인해야 한다.', answer: false, explain: '정답은 ‘개수’입니다! ‘개수’는 사이시옷 예외 6개 한자어에 포함되지 않으므로 사이시옷을 적지 않습니다.' },
+      { before: '시험지를 받은 뒤 ', target: '대까', after: '를 치르더라도 실수하지 않겠다.', answer: false, explain: '정답은 ‘대가’입니다! 한자어 ‘대가(代價)’는 사이시옷 예외가 아니므로 ‘대까’나 ‘댓가’가 아닌 ‘대가’로 적습니다.' },
+      { before: '오랜만에 ', target: '아랫층', after: ' 친구들과 점심을 함께 먹었다.', answer: false, explain: '정답은 ‘아래층’입니다! 거센소리(ㅊ) 앞에서는 사이시옷을 적지 않습니다.' },
+      { before: '장마철에 대비해 집 앞 ', target: '곳간', after: ' 문을 단단히 잠갔다.', answer: true, wrongForm: '고간', explain: '‘곳간’은 한자어에 사이시옷을 적는 6개 예외 단어 중 하나이므로 정확한 표기입니다.' },
+      { before: '어려운 경제 용어의 ', target: '숫자', after: '가 헷갈려 다시 찾아보았다.', answer: true, wrongForm: '수자', explain: '‘숫자’는 한자어 사이시옷 예외 6개 단어 중 하나이므로 ‘숫자’가 맞습니다.' },
+      { before: '발표 자료에 실릴 ', target: '최대값', after: '을 다시 계산해 보았다.', answer: false, explain: '정답은 ‘최댓값’입니다! 순우리말과 한자어가 결합하고 뒤의 말이 된소리로 나는 ‘최댓값’은 사이시옷을 적습니다.' },
+      { before: '새벽에 내린 ', target: '나뭇잎', after: ' 위 이슬이 햇빛에 반짝였다.', answer: true, wrongForm: '나무잎', explain: '모음으로 끝나는 고유어 뒤에 ‘ㄴ·ㅁ’ 소리가 덧나므로 사이시옷을 적어 ‘나뭇잎’으로 표기합니다.' },
+
+      // 11~20: 율/률 · 열/렬 · 두음법칙
+      { before: '이번 모의고사에서 목표 ', target: '백분률', after: '을 달성했다.', answer: false, explain: '정답은 ‘백분율’입니다! 모음이나 ‘ㄴ’ 받침 뒤에는 ‘율’로 적습니다. (예: 비율, 백분율, 선율)' },
+      { before: '학생들의 참여 ', target: '비율', after: '이 작년보다 크게 늘었다.', answer: true, wrongForm: '비률', explain: '모음(‘ㅣ’) 뒤에는 ‘률’이 아닌 ‘율’로 적으므로 ‘비율’이 정확한 표기입니다.' },
+      { before: '이번 기말고사의 평균 ', target: '합격률', after: '이 공개되었다.', answer: true, wrongForm: '합격율', explain: '‘ㄴ’을 제외한 받침(‘ㄱ’) 뒤에서는 ‘률’로 적으므로 ‘합격률’이 맞습니다.' },
+      { before: '아무리 바빠도 ', target: '출석율', after: ' 관리는 철저히 해야 한다.', answer: false, explain: '정답은 ‘출석률’입니다! ‘ㄱ’ 받침 뒤에는 ‘율’이 아니라 ‘률’을 적습니다.' },
+      { before: '선배의 강연이 끝난 뒤 ', target: '열렬한', after: ' 박수가 쏟아졌다.', answer: true, wrongForm: '열열한', explain: '‘ㄹ’ 받침 뒤에서는 ‘열’이 아니라 ‘렬’로 적습니다. (예: 열렬한, 결렬)' },
+      { before: '작년보다 이번 대회 ', target: '출전율', after: '이 다소 낮아졌다.', answer: true, wrongForm: '출전률', explain: '‘ㄴ’ 받침 뒤에서는 ‘률’이 아니라 ‘율’로 적으므로 ‘출전율’이 맞습니다.' },
+      { before: '강력한 ', target: '선률', after: '이 교실 안에 잔잔하게 퍼졌다.', answer: false, explain: '정답은 ‘선율’입니다! ‘ㄴ’ 받침 뒤에서는 ‘율’로 표기합니다.' },
+      { before: '협상이 결국 ', target: '결열', after: '되면서 회의가 중단되었다.', answer: false, explain: '정답은 ‘결렬’입니다! ‘ㄹ’ 받침 뒤에서는 ‘렬’로 적습니다.' },
+      { before: '전교생이 모인 자리에서 ', target: '나열된', after: ' 일정표를 확인했다.', answer: true, wrongForm: '나렬된', explain: '모음 뒤에서는 ‘렬’이 아니라 ‘열’로 적으므로 ‘나열된’이 맞습니다.' },
+      { before: '아슬아슬한 ', target: '명렬표', after: '에서 내 이름을 겨우 찾았다.', answer: true, wrongForm: '명열표', explain: '‘ㅇ’ 받침 뒤에서는 ‘열’이 아닌 ‘렬’로 적으므로 ‘명렬표’가 정확합니다.' },
+
+      // 21~30: 부치다/붙이다 · 벌이다/벌리다 · 늘리다/늘이다 · 가름/갈음
+      { before: '이 안건은 다음 회의에 ', target: '붙이기로', after: ' 결정했다.', answer: false, explain: '정답은 ‘부치기로’입니다! ‘회의나 투표에 넘겨 다루다’는 ‘부치다’, 물리적으로 접착할 때는 ‘붙이다’입니다.' },
+      { before: '할머니께 드릴 감사 편지를 우체국에서 ', target: '부쳤다', after: '.', answer: true, wrongForm: '붙였다', explain: '편지나 물건을 보내는 뜻일 때는 ‘부치다’(‘부쳤다’)가 맞는 표기입니다.' },
+      { before: '가을이 되니 명절에 ', target: '붙인', after: ' 전 냄새가 생각난다.', answer: false, explain: '정답은 ‘부친’입니다! 음식을 팬에 지져 익히는 것도 ‘부치다’를 씁니다.' },
+      { before: '축제 준비를 위해 동아리들이 큰 일을 ', target: '벌렸다', after: '.', answer: false, explain: '정답은 ‘벌였다’입니다! 일을 계획해 시작할 때는 ‘벌이다’, 간격을 넓힐 때는 ‘벌리다’를 씁니다.' },
+      { before: '두 사람 사이의 거리가 점점 ', target: '벌어졌다', after: '.', answer: true, wrongForm: '벌려졌다', explain: '간격이나 사이가 넓어질 때는 ‘벌어지다’(벌리다)를 쓰는 것이 맞습니다.' },
+      { before: '매일 10분씩 독서 시간을 ', target: '늘이기로', after: ' 했다.', answer: false, explain: '정답은 ‘늘리기로’입니다! 양이나 시간·실력을 크게 할 때는 ‘늘리다’, 길이를 길게 잡아당길 때는 ‘늘이다’입니다.' },
+      { before: '오래 입은 티셔츠의 목 부분이 축 ', target: '늘어졌다', after: '.', answer: true, wrongForm: '늘려졌다', explain: '길이가 길게 아래로 처지는 것은 ‘늘어지다’(늘이다)로 바르게 썼습니다.' },
+      { before: '인사말로 축사를 ', target: '가름하겠습니다', after: '.', answer: false, explain: '정답은 ‘갈음하겠습니다’입니다! ‘다른 것으로 대신하다’는 ‘갈음’, ‘승부를 짓거나 쪼개다’는 ‘가름’입니다.' },
+      { before: '마지막 세트가 오늘 경기의 승패를 ', target: '가름했다', after: '.', answer: true, wrongForm: '갈음했다', explain: '승부를 짓거나 구분할 때는 ‘가름하다’가 정확한 표기입니다.' },
+      { before: '칠판에 안내문을 반듯하게 ', target: '부쳤다', after: '.', answer: false, explain: '정답은 ‘붙였다’입니다! 떨어지지 않게 접착하는 뜻은 ‘붙이다’입니다.' },
+
+      // 31~40: 로서/로써 · -던/-든 · 체/채 · 데/대
+      { before: '학생', target: '로써', after: ' 기본적인 예의는 꼭 지켜야 한다.', answer: false, explain: '정답은 ‘학생으로서’입니다! 지위·신분·자격을 나타낼 때는 ‘-(으)로서’, 수단·도구·재료는 ‘-(으)로써’를 씁니다.' },
+      { before: '대화', target: '로써', after: ' 오해를 푸는 것이 가장 현명하다.', answer: true, wrongForm: '로서', explain: '수단이나 방법을 나타내는 조사 ‘-(으)로써’가 알맞게 쓰였습니다.' },
+      { before: '그날 얼마나 ', target: '춥던지', after: ' 손이 꽁꽁 얼었다.', answer: true, wrongForm: '춥든지', explain: '과거에 직접 겪은 사실이나 회상을 나타낼 때는 ‘-던지’를 씁니다.' },
+      { before: '사과를 먹', target: '던지', after: ' 배를 먹던지 마음대로 골라라.', answer: false, explain: '정답은 ‘먹든지’입니다! 선택이나 무관함을 나타낼 때는 ‘-든지’를 사용합니다.' },
+      { before: '무슨 일이 있', target: '든', after: ' 끝까지 포기하지 않을 것이다.', answer: true, wrongForm: '던', explain: '어느 것이 선택되어도 상관없음을 뜻하는 ‘-든’(‘-든지’의 준말)이 맞습니다.' },
+      { before: '너무 피곤해서 안경을 쓴 ', target: '체', after: ' 잠이 들었다.', answer: false, explain: '정답은 ‘채’입니다! 어떤 상태가 그대로 지속됨을 나타낼 때는 ‘채’, 거짓으로 꾸미는 태도는 ‘체’를 씁니다.' },
+      { before: '알고 있으면서도 모르는 ', target: '척', after: ' 지나쳤다.', answer: true, wrongForm: '채', explain: '거짓으로 꾸미는 태도를 뜻하는 의존 명사 ‘척’(또는 ‘체’)이 바르게 쓰였습니다.' },
+      { before: '오전에 도서관에 가 보니 사람이 정말 ', target: '많대', after: '.', answer: false, explain: '정답은 ‘많데’입니다! 자신이 직접 보고 경험한 사실을 전할 때는 ‘-데’를, 남에게 들은 말은 ‘-대’를 씁니다.' },
+      { before: '선배 말로는 그 대학 면접이 생각보다 ', target: '수월하대', after: '.', answer: true, wrongForm: '수월하데', explain: '남에게 들은 내용을 전달할 때는 ‘-다고 해’의 준말인 ‘-대’를 쓰는 것이 맞습니다.' },
+      { before: '아침에 먹', target: '든', after: ' 빵이 책상 위에 그대로 놓여 있다.', answer: false, explain: '정답은 ‘먹던’입니다! 과거의 행동을 회상하는 관형사형 어미는 ‘-던’을 씁니다.' },
+
+      // 41~50: 고3 빈출 혼동 한자어·고유어
+      { before: '동아리 예산안은 담당 선생님의 ', target: '결제', after: '를 받아야 한다.', answer: false, explain: '정답은 ‘결재’입니다! 상관이 안건을 허가·승인하는 건 ‘결재’, 돈을 지불하는 건 ‘결제’입니다.' },
+      { before: '매점에서 카드로 우유를 ', target: '결제했다', after: '.', answer: true, wrongForm: '결재했다', explain: '대금을 치르거나 거래를 끝맺는 뜻일 때는 ‘결제’가 정확한 표기입니다.' },
+      { before: '책상 위에 놓인 공책을 ', target: '반드시', after: ' 정렬해 놓았다.', answer: false, explain: '정답은 ‘반듯이’입니다! 모양이 바르고 똑바른 상태는 ‘반듯이’, 꼭·틀림없이는 ‘반드시’입니다.' },
+      { before: '오늘 배운 내용은 시험 전에 ', target: '반드시', after: ' 복습하겠다.', answer: true, wrongForm: '반듯이', explain: '‘틀림없이 꼭’이라는 뜻의 부사 ‘반드시’가 정확하게 쓰였습니다.' },
+      { before: '친구가 추천해 준 책이 의외로 ', target: '짭짤한', after: ' 재미가 있었다.', answer: true, wrongForm: '잡잘한', explain: '‘쏠쏠하거나 꽤 좋다’는 비유적 의미의 ‘짭짤하다’는 된소리로 적는 것이 맞습니다.' },
+      { before: '아무리 불러도 대답이 없어서 ', target: '안절부절', after: ' 못했다.', answer: false, explain: '정답은 ‘안절부절못했다’입니다! ‘안절부절못하다’는 한 단어로 붙여 써야 합니다.' },
+      { before: '그 문제의 해답을 찾는 일이 결코 ', target: '녹록지', after: ' 않았다.', answer: true, wrongForm: '녹록치', explain: '‘녹록하다’의 준말 형태에서는 ‘녹록지’가 표준어 표기로 맞습니다.' },
+      { before: '오랜만에 만난 친구에게 ', target: '서슴치', after: ' 않고 말을 걸었다.', answer: false, explain: '정답은 ‘서슴지’입니다! 기본형 ‘서슴다’의 어간 뒤에는 ‘-지’를 붙여 적습니다.' },
+      { before: '선배의 조언을 ', target: '되새기며', after: ' 마음을 다잡았다.', answer: true, wrongForm: '되세기며', explain: '생각이나 느낌을 거듭 깊이 떠올린다는 뜻의 ‘되새기다’가 바르게 쓰였습니다.' },
+      { before: '그 계획은 실현 가능성이 거의 ', target: '희박한데', after: ' 다시 검토해 보자.', answer: true, wrongForm: '희박한대', explain: '형용사 ‘희박하다’에 연결어미 ‘-ㄴ데’가 붙은 올바른 표기입니다.' },
+
+      // 51~60: 조리/줄임말 · 어간/어미 · -이/-히
+      { before: '어젯밤 늦게까지 공부하느라 ', target: '가슴이 졸아들었다', after: '.', answer: false, explain: '‘마음이 초조하고 불안하다’는 표현은 ‘가슴을 졸이다’(‘졸였다’)를 씁니다! ‘졸아들다’는 양이 줄어드는 뜻입니다.' },
+      { before: '수능 날에는 아침밥을 꼭 챙겨 먹어야 ', target: '무난하게', after: ' 버틸 수 있다.', answer: true, wrongForm: '문안하게', explain: '‘별로 어려움이 없다’는 뜻의 ‘무난하다’가 정확하게 쓰였습니다.' },
+      { before: '시험지 오답을 꼼꼼하게 ', target: '제처 두고', after: ' 새 문제만 풀었다.', answer: false, explain: '정답은 ‘제쳐 두고’입니다! 기본형이 ‘제치다’(‘제쳐’)이므로 ‘제처’가 아니라 ‘제쳐’로 적습니다.' },
+      { before: '이번 주말에는 밀린 빨래와 방 정리를 ', target: '말끔히', after: ' 해치우겠다.', answer: true, wrongForm: '말끔이', explain: '‘말끔하다’처럼 ‘-하다’가 붙는 어근 뒤에서 [히]로 나는 부사는 ‘말끔히’가 맞습니다.' },
+      { before: '복도 끝에서 들려오는 소리를 ', target: '곰곰이', after: ' 되짚어 보았다.', answer: true, wrongForm: '곰곰히', explain: '‘곰곰’은 첩어 어근 뒤에서 [이]로만 발음되므로 ‘곰곰이’로 적습니다.' },
+      { before: '조용한 도서관에서 책을 ', target: '깨끗히', after: ' 정리했다.', answer: false, explain: '정답은 ‘깨끗이’입니다! ‘ㅅ’ 받침 뒤에 결합한 부사는 ‘-이’로 적습니다.' },
+      { before: '선생님의 설명이 머릿속에 ', target: '번번히', after: ' 스쳐 지나갔다.', answer: false, explain: '정답은 ‘번번이’입니다! [번버니]처럼 ‘이’로만 소리 나는 부사는 ‘-이’로 적습니다.' },
+      { before: '어제 실수한 일을 밤새 ', target: '되뇌이며', after: ' 반성했다.', answer: false, explain: '정답은 ‘되뇌며’입니다! 기본형이 ‘되뇌다’이므로 ‘되뇌이며’가 아니라 ‘되뇌며’가 맞습니다.' },
+      { before: '늦은 밤까지 불 켜진 교실이 ', target: '을씨년스러웠다', after: '.', answer: true, wrongForm: '을시년스러웠다', explain: '‘날씨나 분위기가 몹시 쓸쓸하고 스산하다’는 ‘을씨년스럽다’가 표준 표기입니다.' },
+      { before: '무거운 상자를 들다 허리를 ', target: '삐끗했다', after: '.', answer: true, wrongForm: '삐긋했다', explain: '‘살짝 어긋나거나 접질리다’는 된소리로 적는 ‘삐끗하다’가 맞습니다.' },
+
+      // 61~70: 헷갈리는 동사·형용사
+      { before: '친구에게 조언을 구하려 많은 시간을 ', target: '드렸다', after: '.', answer: false, explain: '정답은 ‘들였다’입니다! 시간이나 비용·노력을 투자할 때는 ‘들이다’, 웃어른께 줄 때는 ‘드리다’를 씁니다.' },
+      { before: '그는 중요한 임무를 ', target: '띠고', after: ' 회의에 참석했다.', answer: true, wrongForm: '띄고', explain: '사명·빛깔·감정 따위를 지닐 때는 ‘띠다’(‘띠고’), 눈에 보이거나 간격을 둘 때는 ‘띄다’를 씁니다.' },
+      { before: '복도에서 눈에 ', target: '띠는', after: ' 포스터를 발견했다.', answer: false, explain: '정답은 ‘띄는’입니다! ‘뜨이다’의 준말로 ‘눈에 잘 보이다’라는 뜻일 때는 ‘띄다’를 씁니다.' },
+      { before: '감기 기운이 조금씩 ', target: '낳아지고', after: ' 있어서 다행이다.', answer: false, explain: '정답은 ‘나아지고’입니다! 병이 회복될 때는 ‘낫다’(나아지다), 출산할 때는 ‘낳다’를 씁니다.' },
+      { before: '할머니께서 손수 뜨신 목도리를 선물해 ', target: '주셨다', after: '.', answer: true, wrongForm: '주셧다', explain: '높임 선어말 어미 ‘-시-’와 과거 어미 ‘-었-’이 결합한 ‘주셨다’가 정확한 표기입니다.' },
+      { before: '아침부터 기온이 뚝 떨어져 몸이 ', target: '으스러질', after: ' 것 같았다.', answer: true, wrongForm: '으스럴', explain: '‘단단한 것이 부서져 가루가 되다’는 뜻의 ‘으스러지다’가 알맞게 쓰였습니다.' },
+      { before: '긴장해서 손이 떨리자 물을 한 모금 ', target: '삼켰다', after: '.', answer: true, wrongForm: '삼켯다', explain: '‘삼키다’의 과거형 ‘삼켰다’가 정확한 표기입니다.' },
+      { before: '이 문제는 조건을 잘못 ', target: '해메고', after: ' 있어서 풀리지 않았다.', answer: false, explain: '정답은 ‘헤매고’입니다! ‘갈피를 못 잡고 돌아다니다’는 ‘헤매다’(‘ㅐ’)로 적습니다.' },
+      { before: '어려운 논리 구조를 이해하느라 머리가 ', target: '지끈거렸다', after: '.', answer: true, wrongForm: '지근거렸다', explain: '‘머리가 몹시 아프게 울리다’는 ‘지끈거리다’가 표준 표기입니다.' },
+      { before: '발표를 마친 뒤 관객들이 ', target: '웅성거렸다', after: '.', answer: true, wrongForm: '웅선거렸다', explain: '‘여럿이 모여 낮게 떠들다’는 ‘웅성거리다’가 맞는 표기입니다.' },
+
+      // 71~80: 준말 · 어미 구분 · 조사 · 표준어
+      { before: '아무리 말려도 그는 뜻을 ', target: '굽히지', after: ' 않았다.', answer: true, wrongForm: '굽이지', explain: '‘꺾거나 굴복하다’는 뜻의 ‘굽히다’가 알맞게 쓰였습니다.' },
+      { before: '친구와 오해를 풀지 못해 마음이 ', target: '찜찜했다', after: '.', answer: true, wrongForm: '짐짐했다', explain: '‘마음에 걸려 개운하지 않다’는 ‘찜찜하다’가 표준 표기입니다.' },
+      { before: '너무 졸린 탓에 책상에 엎드려 ', target: '선잠', after: '이 들었다.', answer: true, wrongForm: '섬잠', explain: '‘깊이 들지 못하고 설핏 든 잠’은 ‘선잠’이 맞는 표기입니다.' },
+      { before: '그 친구는 어떤 일에도 좀처럼 ', target: '흔들림이', after: ' 없다.', answer: true, wrongForm: '흔들음이', explain: '동사 ‘흔들리다’의 명사형 ‘흔들림’이 정확하게 쓰였습니다.' },
+      { before: '내일까지 제출해야 할 과제라 ', target: '마음이 급해졌다', after: '.', answer: true, wrongForm: '마음이 급해졌따', explain: '표준어 표기와 띄어쓰기 모두 정확합니다.' },
+      { before: '친구에게 빌린 우산을 깜빡하고 ', target: '갖다주지', after: ' 못했다.', answer: true, wrongForm: '갖다주치', explain: '‘가져다주다’의 준말인 ‘갖다주다’가 올바른 표현입니다.' },
+      { before: '늦잠을 자는 바람에 버스를 ', target: '놓칠 뻔했다', after: '.', answer: true, wrongForm: '놓칠뻔 했다', explain: '보조 용언 ‘뻔하다’ 앞은 띄어 쓰는 것이 원칙이며 ‘놓칠 뻔했다’가 맞습니다.' },
+      { before: '이 약은 반드시 식후에 ', target: '복용하십시요', after: '.', answer: false, explain: '정답은 ‘복용하십시오’입니다! 명령형 종결 어미는 ‘-십시오’(‘오’)가 맞고 ‘-십시요’는 잘못된 표기입니다.' },
+      { before: '오늘 회의는 여기서 ', target: '마치도록 하겠읍니다', after: '.', answer: false, explain: '정답은 ‘하겠습니다’입니다! 1988년 한글 맞춤법 개정 이후 ‘-읍니다’ 대신 ‘-습니다’로 통일했습니다.' },
+      { before: '학생회 선거 결과가 게시판을 통해 ', target: '공지되였다', after: '.', answer: false, explain: '정답은 ‘공지되었다’(또는 ‘공지됐다’)입니다! ‘되-’ 뒤에는 ‘-었-’이 결합해야 합니다.' },
+
+      // 81~90: 심화 어휘 구분 (지양/지향, 개발/계발, 빗다/빚다 등)
+      { before: '지나친 경쟁과 비방은 반드시 ', target: '지향해야', after: ' 한다.', answer: false, explain: '정답은 ‘지양해야’입니다! ‘피하고 하지 않음’은 ‘지양’, ‘어떤 목표를 향해 나아감’은 ‘지향’입니다.' },
+      { before: '스스로의 잠재력을 꾸준히 ', target: '개발해야', after: ' 한다.', answer: false, explain: '정답은 ‘계발해야’입니다! ‘슬기나 재능·사상 따위를 일깨워 줌’은 ‘계발’, ‘토지·자원·신제품을 만듦’은 ‘개발’입니다.' },
+      { before: '오랜 시간 공들여 만든 도자기를 정성스레 ', target: '빗었다', after: '.', answer: false, explain: '정답은 ‘빚었다’입니다! 만두나 도자기를 만드는 것은 ‘빚다’, 머리를 정리하는 것은 ‘빗다’입니다.' },
+      { before: '방학을 맞아 아침마다 규칙적으로 머리를 ', target: '빗었다', after: '.', answer: true, wrongForm: '빚었다', explain: '빗으로 머리카락을 고르게 하는 뜻일 때는 ‘빗다’(‘빗었다’)가 맞습니다.' },
+      { before: '갑작스러운 정전으로 교실 안이 순식간에 ', target: '아수라장', after: '이 되었다.', answer: true, wrongForm: '아수라징', explain: '‘몹시 혼란스럽고 어수선한 곳’을 뜻하는 ‘아수라장’이 정확하게 쓰였습니다.' },
+      { before: '그는 중요한 순간에 흔들리지 않는 ', target: '결단력', after: '을 보여 주었다.', answer: true, wrongForm: '결딴력', explain: '‘결정적인 판단이나 단안을 내리는 힘’은 ‘결단력’(‘결딴’은 크게 망가진 상태)이 맞습니다.' },
+      { before: '이번 논술 주제는 사회의 ', target: '관념', after: '을 깊이 탐구하게 한다.', answer: true, wrongForm: '관염', explain: '‘어떤 일에 대한 견해나 생각’을 뜻하는 한자어 ‘관념’이 정확한 표기입니다.' },
+      { before: '모두가 힘든 상황에서도 끝까지 ', target: '인내심', after: '을 잃지 않았다.', answer: true, wrongForm: '인네심', explain: '‘참고 견디는 마음’은 ‘인내심’(‘내’=耐)으로 적습니다.' },
+      { before: '그 사람의 말투는 왠지 모르게 ', target: '고압적', after: '으로 느껴졌다.', answer: true, wrongForm: '고앞적', explain: '‘위압적으로 누르는 태도’를 뜻하는 ‘고압적’이 맞습니다.' },
+      { before: '실험 결과를 보고서에 ', target: '짜임세 있게', after: ' 정리했다.', answer: false, explain: '정답은 ‘짜임새 있게’입니다! 모양새나 짜임새를 나타낼 때는 ‘-새’(‘ㅐ’)로 적습니다.' },
+
+      // 91~100: 최상급 고3 맞춤법 함정 문제
+      { before: '시험을 마치고 나니 다리가 ', target: '후들거렸다', after: '.', answer: true, wrongForm: '후둘거렸다', explain: '‘다리가 떨릴 만큼 힘없이 흔들리다’는 ‘후들거리다’가 표준 표기입니다.' },
+      { before: '예상치 못한 질문에 당황해 말을 ', target: '더듬었다', after: '.', answer: true, wrongForm: '더듬엇다', explain: '‘더듬다’의 과거 활용형 ‘더듬었다’가 정확한 표기입니다.' },
+      { before: '그가 제시한 해결책은 다소 ', target: '거칠기만', after: ' 해서 보완이 필요하다.', answer: true, wrongForm: '거칠게만', explain: '형용사 ‘거칠다’에 명사형 어미 ‘-기’와 보조사 ‘만’이 결합한 올바른 표기입니다.' },
+      { before: '오랜만에 고향에 내려가니 ', target: '예스러움', after: '이 물씬 느껴졌다.', answer: true, wrongForm: '옛스러움', explain: '‘옛스럽다’가 아니라 ‘예스럽다’가 표준어 표기이므로 ‘예스러움’이 맞습니다!' },
+      { before: '겨울 바람이 매서워 손등이 ', target: '거칠어졌다', after: '.', answer: true, wrongForm: '거칠어졌따', explain: '‘거칠다’에 보조 용언 ‘-어지다’가 붙은 올바른 표기입니다.' },
+      { before: '실패를 두려워하지 않고 ', target: '구지', after: ' 어려운 길을 택했다.', answer: false, explain: '정답은 ‘굳이’입니다! ‘굳다’의 어근에서 온 부사이므로 구개음화되어 [구지]로 소리 나도 ‘굳이’로 적습니다.' },
+      { before: '발표를 앞두고 밤새도록 원고를 ', target: '다듬다 보니', after: ' 새벽이 되었다.', answer: true, wrongForm: '다듬타 보니', explain: '‘다듬다’의 활용형 ‘다듬다 보니’가 정확하게 쓰였습니다.' },
+      { before: '갑자기 큰 파도가 밀려와 배가 ', target: '뒤집힐 뻔했다', after: '.', answer: true, wrongForm: '뒤짚힐 뻔했다', explain: '‘뒤집히다’가 올바른 피동형 표기입니다. (‘짚다’와 혼동하지 않도록 주의!)' },
+      { before: '선생님의 말씀을 ', target: '귀담아들었으면', after: ' 실수를 줄였을 텐데.', answer: true, wrongForm: '귀담아 들었으면', explain: '‘귀담아듣다’는 한 단어로 사전에 등재된 합성어이므로 붙여 쓰는 것이 맞습니다.' },
+      { before: '그 문제는 아무리 생각해도 ', target: '어처구니가 없네', after: '.', answer: true, wrongForm: '어처구늬가 없네', explain: '‘상상 밖으로 엄청나게 기가 막히다’는 뜻의 ‘어처구니가 없다’가 정확한 표기입니다.' },
+    ];
+
+    const CAT_LABELS = {
+      all: '전체 랜덤 모드',
+      idiom: '사자성어·고사성어 모드',
+      english: '영문 명언 모드',
+      quote: '인생 명언 모드',
+    };
+
+    const CAT_BADGE_STYLE = {
+      idiom: 'bg-[#14213D] text-white',
+      english: 'bg-indigo-700 text-white',
+      quote: 'bg-amber-700 text-white',
+    };
+
+    const STORAGE_KEY = 'lucky_quote_gacha_v2';
+    let state = {
+      activeCat: 'all',
+      activeTab: 'gacha',
+      soundOn: true,
+      isRolling: false,
+      currentItem: null,
+      seenIds: [],
+      history: [], // [{ id, drawNum }] newest first, unlimited
+      totalDraws: 0,
+      // Quiz state
+      quizOrder: [],
+      quizIndex: 0,
+      quizCorrect: 0,
+      quizWrong: 0,
+      quizAnswered: false,
+      quizDone: false,
+    };
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed.history)) state.history = parsed.history;
+        if (Array.isArray(parsed.seenIds)) state.seenIds = parsed.seenIds;
+        if (typeof parsed.totalDraws === 'number') state.totalDraws = parsed.totalDraws;
+        if (typeof parsed.soundOn === 'boolean') state.soundOn = parsed.soundOn;
+      }
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          history: state.history,
+          seenIds: state.seenIds,
+          totalDraws: state.totalDraws,
+          soundOn: state.soundOn,
+        }));
+      } catch (e) {}
+    }
+
+    // Web Audio API synth sound
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', vol = 0.08, delay = 0) {
+      if (!state.soundOn) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playRollSound() {
+      playTone(340, 0.06, 'triangle', 0.05, 0);
+      playTone(420, 0.06, 'triangle', 0.05, 0.12);
+      playTone(500, 0.06, 'triangle', 0.05, 0.24);
+      playTone(580, 0.06, 'triangle', 0.05, 0.36);
+    }
+
+    function playRevealSound() {
+      playTone(523.25, 0.14, 'sine', 0.07, 0);
+      playTone(659.25, 0.24, 'sine', 0.08, 0.1);
+    }
+
+    function playCorrectMemeSound() {
+      playTone(523.25, 0.14, 'triangle', 0.09, 0);
+      playTone(659.25, 0.14, 'triangle', 0.09, 0.08);
+      playTone(783.99, 0.16, 'triangle', 0.09, 0.16);
+      playTone(1046.5, 0.36, 'sine', 0.11, 0.24);
+    }
+
+    function playWrongMemeSound() {
+      playTone(260, 0.18, 'sawtooth', 0.05, 0);
+      playTone(195, 0.34, 'sawtooth', 0.06, 0.16);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-4');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-4');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2000);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderStats() {
+      document.getElementById('totalDrawsText').textContent = `${state.totalDraws}회`;
+      document.getElementById('historyCountText').textContent = String(state.history.length);
+      document.getElementById('soundToggle').textContent = state.soundOn ? '🔊 효과음 ON' : '🔇 효과음 OFF';
+    }
+
+    function renderHistoryList(container, entries, onPick) {
+      if (!entries.length) {
+        container.innerHTML = '<p class="text-xs text-slate-400 py-3 text-center">첫 번째 카드를 뽑아보세요!</p>';
+        return;
+      }
+      container.innerHTML = entries.map((entry) => {
+        const item = ITEMS.find((x) => x.id === entry.id);
+        if (!item) return '';
+        const badgeCls = CAT_BADGE_STYLE[item.cat] || 'bg-slate-700 text-white';
+        return `
+          <button type="button" data-open-id="${item.id}" data-draw-num="${entry.drawNum}" class="w-full text-left flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${badgeCls}">${escapeHtml(item.catLabel)}</span>
+              <span class="font-bold text-[#14213D] truncate text-xs sm:text-sm">${escapeHtml(item.main)}</span>
+            </div>
+            <span class="text-[11px] font-bold text-slate-400 shrink-0">#${entry.drawNum}</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-open-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = ITEMS.find((x) => x.id === btn.dataset.openId);
+          if (item) {
+            onPick(item, Number(btn.dataset.drawNum));
+          }
+        });
+      });
+    }
+
+    function renderRecent() {
+      const container = document.getElementById('recentList');
+      renderHistoryList(container, state.history.slice(0, 5), (item, num) => {
+        state.currentItem = item;
+        showCardResult(item, num);
+      });
+    }
+
+    function renderHistoryModal() {
+      const listEl = document.getElementById('historyModalList');
+      renderHistoryList(listEl, state.history, (item, num) => {
+        state.currentItem = item;
+        showCardResult(item, num);
+        closeHistoryModal();
+        showToast(`#${num} 카드를 다시 띄웠어요.`);
+      });
+    }
+
+    function openHistoryModal() {
+      renderHistoryModal();
+      document.getElementById('clearConfirmGroup').classList.add('hidden');
+      document.getElementById('historyModal').classList.remove('hidden'); syncBodyScrollLock();
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('historyModal').classList.add('hidden'); syncBodyScrollLock();
+    }
+
+    function showCardResult(item, drawNum) {
+      const catBadge = document.getElementById('resCategoryBadge');
+      catBadge.textContent = item.catLabel;
+      catBadge.className = `px-3 py-1 rounded-full text-xs font-bold ${CAT_BADGE_STYLE[item.cat]}`;
+      document.getElementById('resDrawNum').textContent = drawNum ? `#${drawNum}` : '';
+
+      document.getElementById('resSubTop').textContent = item.sub;
+      document.getElementById('resMain').textContent = item.main;
+      document.getElementById('resMeaning').textContent = item.meaning;
+      document.getElementById('resMeta').textContent = item.meta;
+      document.getElementById('resTip').textContent = `💡 ${item.tip}`;
+
+      const mainEl = document.getElementById('resMain');
+      if (item.main.length > 48) {
+        mainEl.className = 'serif-kr text-lg sm:text-2xl font-bold text-[#14213D] leading-snug break-keep mb-3';
+      } else if (item.main.length > 32) {
+        mainEl.className = 'serif-kr text-xl sm:text-2xl font-bold text-[#14213D] leading-snug break-keep mb-3';
+      } else if (item.main.length > 16) {
+        mainEl.className = 'serif-kr text-2xl sm:text-3xl font-bold text-[#14213D] leading-snug break-keep mb-3';
+      } else {
+        mainEl.className = 'serif-kr text-3xl sm:text-5xl font-bold text-[#14213D] leading-tight break-keep mb-3';
+      }
+
+      document.getElementById('cardInner').classList.add('is-flipped');
+    }
+
+    function drawCard() {
+      if (state.isRolling) return;
+      state.isRolling = true;
+      const drawBtn = document.getElementById('drawBtn');
+      const drawBtnText = document.getElementById('drawBtnText');
+      const cardInner = document.getElementById('cardInner');
+      const capsuleIcon = document.getElementById('capsuleIcon');
+
+      drawBtn.disabled = true;
+      drawBtnText.textContent = '두근두근 뽑는 중...';
+      cardInner.classList.remove('is-flipped');
+      capsuleIcon.classList.remove('float-slow');
+      capsuleIcon.classList.add('is-rolling');
+
+      playRollSound();
+
+      const pool = state.activeCat === 'all'
+        ? ITEMS
+        : ITEMS.filter((x) => x.cat === state.activeCat);
+
+      const unseen = pool.filter((x) => !state.seenIds.includes(x.id));
+      const candidates = unseen.length > 0 ? unseen : pool;
+      const filtered = candidates.length > 1 && state.currentItem
+        ? candidates.filter((x) => x.id !== state.currentItem.id)
+        : candidates;
+      const chosen = filtered[Math.floor(Math.random() * filtered.length)];
+
+      setTimeout(() => {
+        capsuleIcon.classList.remove('is-rolling');
+        capsuleIcon.classList.add('float-slow');
+
+        if (!state.seenIds.includes(chosen.id)) state.seenIds.push(chosen.id);
+        state.currentItem = chosen;
+        state.totalDraws += 1;
+        state.history.unshift({ id: chosen.id, drawNum: state.totalDraws });
+        saveState();
+
+        showCardResult(chosen, state.totalDraws);
+        playRevealSound();
+        renderStats();
+        renderRecent();
+
+        drawBtn.disabled = false;
+        drawBtnText.textContent = '한 번 더 뽑기!';
+        state.isRolling = false;
+      }, 540);
+    }
+
+    function copyCurrent() {
+      if (!state.currentItem) return;
+      const it = state.currentItem;
+      const text = `[${it.catLabel}] ${it.main}${it.sub && it.cat === 'idiom' ? ` (${it.sub})` : ''}\n${it.meaning}\n${it.meta}\n💡 ${it.tip}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('카드 내용을 복사했어요!')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('카드 내용을 복사했어요!');
+      } catch (e) {
+        showToast('복사에 실패했어요.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ---- Korean Spelling O/X Quiz Logic ----
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function ensureQuizOrder() {
+      if (!state.quizOrder || state.quizOrder.length !== SPELLING_QUIZ.length) {
+        state.quizOrder = shuffleArray(SPELLING_QUIZ.map((_, i) => i));
+      }
+    }
+
+    function getCurrentQuizQuestion() {
+      ensureQuizOrder();
+      return SPELLING_QUIZ[state.quizOrder[state.quizIndex]];
+    }
+
+    function renderQuiz() {
+      ensureQuizOrder();
+      const total = SPELLING_QUIZ.length;
+      const done = state.quizDone;
+      document.getElementById('quizBadge').textContent = `${state.quizCorrect}/${total}`;
+      document.getElementById('quizCorrectCount').textContent = String(state.quizCorrect);
+      document.getElementById('quizWrongCount').textContent = String(state.quizWrong);
+
+      document.getElementById('quizCard').classList.toggle('hidden', done);
+      document.getElementById('quizResultBox').classList.toggle('hidden', !done);
+
+      if (done) {
+        document.getElementById('quizProgressLabel').textContent = `완료 (${total}/${total})`;
+        document.getElementById('quizFinalScoreText').textContent = `${total}문제 중 ${state.quizCorrect}문제를 맞혔어요!`;
+        return;
+      }
+
+      const q = getCurrentQuizQuestion();
+      document.getElementById('quizProgressLabel').textContent = `Q ${state.quizIndex + 1} / ${total}`;
+      document.getElementById('quizSentence').innerHTML =
+        `"${escapeHtml(q.before)}<span class="underline decoration-[#E05A47] decoration-4 underline-offset-4 text-[#E05A47]">${escapeHtml(q.target)}</span>${escapeHtml(q.after)}"`;
+
+      document.getElementById('btnO').disabled = state.quizAnswered;
+      document.getElementById('btnX').disabled = state.quizAnswered;
+      document.getElementById('quizExplainBox').classList.add('hidden');
+      document.getElementById('quizNextBtn').textContent =
+        state.quizIndex === total - 1 ? '결과 보기 →' : '다음 문제 →';
+    }
+
+    function showMemeOverlay(isCorrect) {
+      const overlay = document.getElementById('memeOverlay');
+      const card = document.getElementById('memeCard');
+      const pill = document.getElementById('memeStatusPill');
+      const text = document.getElementById('memeText');
+      const img = document.getElementById('memeImg');
+
+      overlay.classList.remove('wrong-flash');
+      card.classList.remove('pop-bounce', 'wrong-wobble');
+      void card.offsetWidth; // trigger reflow for animation replay
+
+      if (isCorrect) {
+        pill.textContent = '⭕ 정답입니다!';
+        pill.className = 'inline-block px-3 py-1 rounded-full text-xs font-black mb-2 bg-emerald-100 text-emerald-800';
+        text.textContent = '티~원';
+        text.className = 'meme-font text-6xl sm:text-7xl text-black leading-none mb-2 select-none';
+        img.src = MEME_CORRECT_IMG;
+        img.alt = '티~원 정답 호랑이';
+        card.className = 'modal-scroll bg-white rounded-3xl px-5 py-6 sm:px-10 sm:py-8 max-w-sm w-full max-h-[90dvh] overflow-y-auto text-center shadow-2xl border-4 border-emerald-500 pop-bounce';
+        playCorrectMemeSound();
+        if (typeof confetti === 'function') {
+          confetti({
+            particleCount: 80,
+            spread: 75,
+            origin: { y: 0.55 },
+            colors: ['#10B981', '#FBBF24', '#14213D', '#E05A47'],
+          });
+        }
+      } else {
+        pill.textContent = '❌ 아쉽습니다!';
+        pill.className = 'inline-block px-3 py-1 rounded-full text-xs font-black mb-2 bg-rose-100 text-rose-700';
+        text.textContent = '줴줴이야~';
+        text.className = 'meme-font text-5xl sm:text-6xl text-black leading-none mb-2 select-none';
+        img.src = MEME_WRONG_IMG;
+        img.alt = '줴줴이야~ 오답 호랑이';
+        card.className = 'modal-scroll bg-white rounded-3xl px-5 py-6 sm:px-10 sm:py-8 max-w-sm w-full max-h-[90dvh] overflow-y-auto text-center shadow-2xl border-4 border-rose-500 wrong-wobble';
+        overlay.classList.add('wrong-flash');
+        playWrongMemeSound();
+        triggerWrongBurst();
+      }
+
+      overlay.classList.remove('hidden'); syncBodyScrollLock();
+    }
+
+    function triggerWrongBurst() {
+      // Flying comic reaction emoji burst around the card (no confetti on wrong answer)
+      const icons = ['❌', '💥', '🤣', '❌', '⚡', '🤣', '💥', '❌', '😂', '❌'];
+      icons.forEach((glyph, i) => {
+        const el = document.createElement('span');
+        el.className = 'burst-particle';
+        el.textContent = glyph;
+        const angle = (Math.PI * 2 * i) / icons.length + (Math.random() - 0.5) * 0.25;
+        const dist = 150 + Math.random() * 140;
+        const dx = Math.round(Math.cos(angle) * dist);
+        const dy = Math.round(Math.sin(angle) * dist);
+        const rot = Math.round((Math.random() - 0.5) * 160);
+        el.style.setProperty('--dx', `${dx}px`);
+        el.style.setProperty('--dy', `${dy}px`);
+        el.style.setProperty('--rot', `${rot}deg`);
+        el.style.fontSize = `${1.6 + Math.random() * 1.1}rem`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1000);
+      });
+    }
+
+    function revealExplanation(isCorrect, q) {
+      const box = document.getElementById('quizExplainBox');
+      const badge = document.getElementById('explainBadge');
+      const ans = document.getElementById('explainCorrectAnswer');
+      const txt = document.getElementById('explainText');
+
+      if (isCorrect) {
+        box.className = 'mt-6 p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/60';
+        badge.textContent = '⭕ 정답!';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-black bg-emerald-600 text-white';
+      } else {
+        box.className = 'mt-6 p-5 rounded-2xl border-2 border-rose-200 bg-rose-50/60';
+        badge.textContent = '❌ 오답!';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-black bg-rose-600 text-white';
+      }
+      ans.textContent = `정답: ${q.answer ? 'O (맞음)' : 'X (틀림)'}`;
+      if (q.answer && q.wrongForm) {
+        txt.innerHTML = `<span class="inline-flex items-center gap-1.5 mb-2 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-bold">자주 틀리는 표현: <span>${escapeHtml(q.wrongForm)}</span></span><br>${escapeHtml(q.explain)}`;
+      } else {
+        txt.textContent = q.explain;
+      }
+      box.classList.remove('hidden');
+    }
+
+    // ---- Catalog Modal (명언 | 퀴즈) ----
+    let catalogTab = 'quotes';
+    let catalogFilter = 'all';
+
+    function renderCatalog() {
+      const listEl = document.getElementById('catalogList');
+      const filterRow = document.getElementById('catalogQuoteFilters');
+      const qTab = document.getElementById('catalogTabQuotes');
+      const zTab = document.getElementById('catalogTabQuiz');
+
+      const isQuotes = catalogTab === 'quotes';
+      qTab.setAttribute('aria-selected', String(isQuotes));
+      zTab.setAttribute('aria-selected', String(!isQuotes));
+      qTab.className = isQuotes
+        ? 'flex-1 py-2 rounded-xl text-sm font-black transition bg-[#14213D] text-white shadow-sm'
+        : 'flex-1 py-2 rounded-xl text-sm font-black transition text-slate-600 hover:text-[#14213D]';
+      zTab.className = !isQuotes
+        ? 'flex-1 py-2 rounded-xl text-sm font-black transition bg-[#14213D] text-white shadow-sm'
+        : 'flex-1 py-2 rounded-xl text-sm font-black transition text-slate-600 hover:text-[#14213D]';
+      filterRow.classList.toggle('hidden', !isQuotes);
+
+      if (isQuotes) {
+        const list = catalogFilter === 'all'
+          ? ITEMS
+          : ITEMS.filter((x) => x.cat === catalogFilter);
+        listEl.innerHTML = list.map((item, idx) => `
+          <button type="button" data-pick-quote="${item.id}" class="w-full text-left p-3.5 rounded-2xl bg-slate-50 hover:bg-amber-50/70 border border-slate-200/70 transition">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${CAT_BADGE_STYLE[item.cat]}">${escapeHtml(item.catLabel)}</span>
+              <span class="text-[11px] font-bold text-slate-400">#${idx + 1}</span>
+            </div>
+            <p class="serif-kr text-sm sm:text-base font-bold text-[#14213D] break-keep">${escapeHtml(item.main)}${item.cat === 'idiom' ? ` <span class="text-xs font-medium text-[#E05A47]">(${escapeHtml(item.sub)})</span>` : ''}</p>
+            <p class="text-xs text-slate-600 mt-1 break-keep">${escapeHtml(item.meaning)}</p>
+          </button>
+        `).join('');
+
+        listEl.querySelectorAll('[data-pick-quote]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const item = ITEMS.find((x) => x.id === btn.dataset.pickQuote);
+            if (!item) return;
+            state.currentItem = item;
+            document.querySelector('[data-tab="gacha"]').click();
+            showCardResult(item, state.totalDraws || 0);
+            closeCatalogModal();
+            showToast('선택한 명언을 화면에 띄웠어요.');
+          });
+        });
+      } else {
+        listEl.innerHTML = SPELLING_QUIZ.map((q, idx) => `
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${q.answer ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${q.answer ? '정답 O' : '정답 X'}</span>
+              <span class="text-[11px] font-bold text-slate-400">Q${idx + 1}</span>
+            </div>
+            <p class="serif-kr text-sm font-bold text-[#14213D] break-keep">"${escapeHtml(q.before)}<span class="underline decoration-[#E05A47] decoration-2 underline-offset-2 text-[#E05A47]">${escapeHtml(q.target)}</span>${escapeHtml(q.after)}"</p>
+            <p class="text-xs text-slate-600 mt-1 break-keep">${q.answer && q.wrongForm ? `<span class="font-bold text-rose-600">틀린 표현: <span>${escapeHtml(q.wrongForm)}</span></span> · ` : ''}${escapeHtml(q.explain)}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openCatalogModal(defaultTab) {
+      catalogTab = defaultTab || (state.activeTab === 'quiz' ? 'quiz' : 'quotes');
+      renderCatalog();
+      document.getElementById('catalogModal').classList.remove('hidden'); syncBodyScrollLock();
+    }
+
+    function closeCatalogModal() {
+      document.getElementById('catalogModal').classList.add('hidden'); syncBodyScrollLock();
+    }
+
+    function goHomeCard() {
+      playTone(440, 0.08, 'sine', 0.06, 0);
+      document.getElementById('cardInner').classList.remove('is-flipped');
+      document.getElementById('drawBtnText').textContent = '뽑기 버튼 누르기!';
+      state.currentItem = null;
+    }
+
+    let lastQuizResult = null;
+    function answerQuiz(userChoice) {
+      if (state.quizAnswered || state.quizDone) return;
+      state.quizAnswered = true;
+      const q = getCurrentQuizQuestion();
+      const isCorrect = userChoice === q.answer;
+      if (isCorrect) state.quizCorrect += 1;
+      else state.quizWrong += 1;
+
+      lastQuizResult = { isCorrect, q };
+      document.getElementById('btnO').disabled = true;
+      document.getElementById('btnX').disabled = true;
+      document.getElementById('quizBadge').textContent = `${state.quizCorrect}/${SPELLING_QUIZ.length}`;
+      document.getElementById('quizCorrectCount').textContent = String(state.quizCorrect);
+      document.getElementById('quizWrongCount').textContent = String(state.quizWrong);
+
+      showMemeOverlay(isCorrect);
+    }
+
+    function dismissMemeOverlay() {
+      document.getElementById('memeOverlay').classList.add('hidden'); syncBodyScrollLock();
+      if (lastQuizResult) {
+        revealExplanation(lastQuizResult.isCorrect, lastQuizResult.q);
+      }
+    }
+
+    function nextQuiz() {
+      if (state.quizIndex >= SPELLING_QUIZ.length - 1) {
+        state.quizDone = true;
+      } else {
+        state.quizIndex += 1;
+      }
+      state.quizAnswered = false;
+      lastQuizResult = null;
+      renderQuiz();
+    }
+
+    function restartQuiz() {
+      state.quizOrder = shuffleArray(SPELLING_QUIZ.map((_, i) => i));
+      state.quizIndex = 0;
+      state.quizCorrect = 0;
+      state.quizWrong = 0;
+      state.quizAnswered = false;
+      state.quizDone = false;
+      lastQuizResult = null;
+      document.getElementById('memeOverlay').classList.add('hidden'); syncBodyScrollLock();
+      renderQuiz();
+      showToast('처음부터 다시 시작합니다!');
+    }
+
+    // ---- Event Bindings ----
+    document.getElementById('drawBtn').addEventListener('click', drawCard);
+    document.getElementById('copyBtn').addEventListener('click', copyCurrent);
+    document.getElementById('homeBtn').addEventListener('click', goHomeCard);
+    document.getElementById('openCatalogBtn').addEventListener('click', () => openCatalogModal());
+    document.getElementById('closeCatalogBtn').addEventListener('click', closeCatalogModal);
+    document.getElementById('closeCatalogFooterBtn').addEventListener('click', closeCatalogModal);
+    document.getElementById('catalogModal').addEventListener('click', (e) => {
+      if (e.target.id === 'catalogModal') closeCatalogModal();
+    });
+    document.getElementById('catalogTabQuotes').addEventListener('click', () => {
+      catalogTab = 'quotes';
+      renderCatalog();
+    });
+    document.getElementById('catalogTabQuiz').addEventListener('click', () => {
+      catalogTab = 'quiz';
+      renderCatalog();
+    });
+    document.querySelectorAll('.cfilter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        catalogFilter = btn.dataset.cfilter;
+        document.querySelectorAll('.cfilter-btn').forEach((b) => {
+          const active = b.dataset.cfilter === catalogFilter;
+          b.className = active
+            ? 'cfilter-btn px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#14213D] text-white'
+            : 'cfilter-btn px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700';
+        });
+        renderCatalog();
+      });
+    });
+    document.getElementById('openHistoryBtn').addEventListener('click', openHistoryModal);
+    document.getElementById('closeHistoryBtn').addEventListener('click', closeHistoryModal);
+    document.getElementById('closeHistoryFooterBtn').addEventListener('click', closeHistoryModal);
+    document.getElementById('historyModal').addEventListener('click', (e) => {
+      if (e.target.id === 'historyModal') closeHistoryModal();
+    });
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      document.getElementById('clearConfirmGroup').classList.remove('hidden');
+    });
+    document.getElementById('clearCancelBtn').addEventListener('click', () => {
+      document.getElementById('clearConfirmGroup').classList.add('hidden');
+    });
+    document.getElementById('clearConfirmBtn').addEventListener('click', () => {
+      state.history = [];
+      state.seenIds = [];
+      state.totalDraws = 0;
+      state.currentItem = null;
+      saveState();
+      document.getElementById('cardInner').classList.remove('is-flipped');
+      document.getElementById('drawBtnText').textContent = '뽑기 버튼 누르기!';
+      document.getElementById('clearConfirmGroup').classList.add('hidden');
+      renderStats();
+      renderRecent();
+      renderHistoryModal();
+      showToast('뽑기 기록을 모두 비웠어요.');
+    });
+
+    document.getElementById('soundToggle').addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      saveState();
+      renderStats();
+      showToast(state.soundOn ? '효과음을 켰어요.' : '효과음을 껐어요.');
+    });
+
+    document.querySelectorAll('.cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeCat = btn.dataset.cat;
+        document.querySelectorAll('.cat-btn').forEach((b) => {
+          const active = b.dataset.cat === state.activeCat;
+          b.className = active
+            ? 'cat-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition bg-[#14213D] text-white shadow-sm'
+            : 'cat-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition bg-white text-slate-700 border border-slate-200 hover:border-[#14213D]';
+        });
+        document.getElementById('frontModeLabel').textContent = CAT_LABELS[state.activeCat];
+      });
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        const isGacha = state.activeTab === 'gacha';
+        document.getElementById('viewGacha').classList.toggle('hidden', !isGacha);
+        document.getElementById('viewQuiz').classList.toggle('hidden', isGacha);
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const active = b.dataset.tab === state.activeTab;
+          b.setAttribute('aria-selected', String(active));
+          b.className = active
+            ? 'tab-btn flex-1 py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-[#14213D] text-white shadow-sm flex items-center justify-center gap-1 whitespace-nowrap'
+            : 'tab-btn flex-1 py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-[#14213D] flex items-center justify-center gap-1 whitespace-nowrap';
+        });
+        if (!isGacha) renderQuiz();
+      });
+    });
+
+    document.getElementById('btnO').addEventListener('click', () => answerQuiz(true));
+    document.getElementById('btnX').addEventListener('click', () => answerQuiz(false));
+    document.getElementById('memeDismissBtn').addEventListener('click', dismissMemeOverlay);
+    document.getElementById('memeOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'memeOverlay') dismissMemeOverlay();
+    });
+    document.getElementById('quizNextBtn').addEventListener('click', nextQuiz);
+    document.getElementById('quizRestartBtn').addEventListener('click', restartQuiz);
+    document.getElementById('quizRetryAllBtn').addEventListener('click', restartQuiz);
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      const memeOpen = !document.getElementById('memeOverlay').classList.contains('hidden');
+      if (memeOpen && (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape')) {
+        e.preventDefault();
+        dismissMemeOverlay();
+        return;
+      }
+      if (e.code === 'Space' && state.activeTab === 'gacha' && document.activeElement.tagName !== 'BUTTON') {
+        e.preventDefault();
+        drawCard();
+      }
+    });
+
+    function syncBodyScrollLock() {
+      const anyModalOpen =
+        !document.getElementById('historyModal').classList.contains('hidden') ||
+        !document.getElementById('catalogModal').classList.contains('hidden') ||
+        !document.getElementById('memeOverlay').classList.contains('hidden');
+      document.body.classList.toggle('overflow-hidden', anyModalOpen);
+    }
+
+    // Unlock Web Audio on first mobile touch/click
+    document.addEventListener('pointerdown', () => {
+      if (state.soundOn) getAudioCtx();
+    }, { once: true, passive: true });
+
+    // Preload meme image once without duplicating base64 in HTML markup
+    document.getElementById('memeImg').src = MEME_CORRECT_IMG;
+
+    // Initial render
+    renderStats();
+    renderRecent();
+    renderQuiz();
+  </script>
+</body>
+</html>
